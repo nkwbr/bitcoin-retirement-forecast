@@ -14,7 +14,7 @@
 - Launch: `python run.py` → waitress on `127.0.0.1:8000` (default; override: `BTC_FORECAST_PORT`), incremental fallback if busy (8001, 8002…, 20 attempts), then opens a browser tab.
 - Tests: `pip install -r requirements.txt -r requirements-dev.txt`, then `pytest tests/ -v`
 - Network binding: `127.0.0.1` **only**, never `0.0.0.0` (single-user, no auth)
-- Historical seed: `data/seed_monthly_closes.csv` (Coin Metrics Community Data, CC BY-NC 4.0, attribution required in README; 191 months, 2010-07→2026-05). Loaded at startup by `storage.db.seed_from_csv()` with INSERT OR IGNORE: existing rows are never overwritten. Only exception: `storage.db.correct_may_2026_close()` replaces the wrong 2026-05 close of the v1.0.0 seed at startup. `python scripts/generate_seed.py [output_path]` regenerates and overwrites the CSV from the Coin Metrics Community API (`PriceUSD`, keyless; close = last calendar day of the month, UTC); on a missing month, missing last day, invalid price or API failure it exits non-zero without writing.
+- Historical seed: `data/seed_monthly_closes.csv` (Coin Metrics Community Data, CC BY-NC 4.0, attribution required in README; 191 months, 2010-07→2026-05). Loaded at startup by `storage.db.seed_from_csv()` and authoritative: at every launch, absent months are inserted and stored rows that differ from the CSV are replaced (even `real`); months outside the CSV are never touched. The CoinGecko sync never overwrites a `real` row. `python scripts/generate_seed.py [output_path]` regenerates and overwrites the CSV from the Coin Metrics Community API (`PriceUSD`, keyless; close = last calendar day of the month, UTC); on a missing month, missing last day, invalid price or API failure it exits non-zero without writing.
 
 ## Architecture
 - `domain/`: **pure business logic, no I/O or state**: `aggregation` → `price_engine` → `flow_engine` → `pipeline`. Each is a **package** (`__init__.py`), not a flat file. Test by **composition**: engine on REF, flow on Subsidy.
@@ -49,6 +49,7 @@
   - Bear constants outside `config/` (ST7: inside)
   - `reference_price` injected (ST8: user input)
   - CoinGecko close of month M = point dated the 1st of M+1 at 00:00 UTC, no fallback if missing (Synchro §4.4, ST7: last point dated in M)
+  - published seed overrides stored `real` closes at startup (Synchro §4.7: `real` frozen; still true for the CoinGecko sync)
   - inflation and spending growth rates > -100% (ST8: ≥)
 
 ## Glossary

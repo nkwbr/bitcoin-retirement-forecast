@@ -95,8 +95,9 @@ syncs the most recent monthly closes from CoinGecko, after which the
 dashboard is ready immediately. The sync badge in the header reflects the
 freshness of the stored price history ("Sync OK" / "Sync KO"); if a sync
 attempt fails, the app continues to run on the data already stored locally.
-On subsequent launches, only the CoinGecko sync step runs — the historical
-seed is loaded once and never re-fetched.
+On every launch, the seed shipped with the installed version is applied again
+before the sync: missing months are added, and stored closes that differ from
+it are corrected. Months it does not cover are left untouched.
 
 ---
 

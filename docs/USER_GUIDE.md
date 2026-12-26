@@ -19,10 +19,11 @@ python run.py
 
 On first launch, the app creates a local database and loads it with a historical
 seed of monthly BTC/USD closes (sourced from Coin Metrics — see *Data sources*
-below). On every launch, it then syncs the most recent monthly closes from the
-CoinGecko public API (no account or API key required) before opening a browser
-tab with the dashboard. If the sync fails, the app continues to run on the data
-already stored locally.
+below). On every launch, it applies the seed shipped with the installed version
+again (adding missing months and correcting stored closes that differ from it),
+then syncs the most recent monthly closes from the CoinGecko public API (no
+account or API key required) before opening a browser tab with the dashboard. If
+the sync fails, the app continues to run on the data already stored locally.
 
 ## 3. Header
 

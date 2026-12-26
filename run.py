@@ -17,7 +17,7 @@ import webbrowser
 from waitress import create_server
 
 from config.app_config import AppConfig
-from storage.db import correct_may_2026_close, init_schema
+from storage.db import init_schema
 from web.app import create_app
 
 log = logging.getLogger("btc_forecast.run")
@@ -65,8 +65,6 @@ def main() -> None:
 
     # Idempotent schema init — creates forecast.db on first launch (ST7 §7).
     init_schema(config.db_path)
-    if correct_may_2026_close(config.db_path):
-        log.info("Corrected the May 2026 monthly close (wrong value in the v1.0.0 seed)")
 
     from pathlib import Path as _Path
 
@@ -74,13 +72,14 @@ def main() -> None:
 
     _seed_csv = _Path(__file__).resolve().parent / "data" / "seed_monthly_closes.csv"
     if _seed_csv.exists():
-        _n = _seed(config.db_path, _seed_csv)
-        if _n > 0:
-            log.info("Seed : %d clôtures historiques chargées", _n)
-        else:
-            log.debug("Seed : base déjà peuplée, skip")
+        _result = _seed(config.db_path, _seed_csv)
+        if _result.inserted or _result.corrected:
+            log.info(
+                "Seed: %d monthly closes added, %d corrected",
+                _result.inserted, _result.corrected,
+            )
     else:
-        log.warning("Seed CSV introuvable (%s) — lancement sans historique", _seed_csv)
+        log.warning("Seed CSV not found (%s) — starting without history", _seed_csv)
 
     # Sync CoinGecko → SQLite (1 call/launch, degraded mode if KO).
     # SyncOrchestrator takes its collaborators (client/validator/deriver/
