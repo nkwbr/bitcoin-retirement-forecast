@@ -17,7 +17,7 @@ import webbrowser
 from waitress import create_server
 
 from config.app_config import AppConfig
-from storage.db import init_schema
+from storage.db import correct_may_2026_close, init_schema
 from web.app import create_app
 
 log = logging.getLogger("btc_forecast.run")
@@ -65,6 +65,8 @@ def main() -> None:
 
     # Idempotent schema init — creates forecast.db on first launch (ST7 §7).
     init_schema(config.db_path)
+    if correct_may_2026_close(config.db_path):
+        log.info("Corrected the May 2026 monthly close (wrong value in the v1.0.0 seed)")
 
     from pathlib import Path as _Path
 

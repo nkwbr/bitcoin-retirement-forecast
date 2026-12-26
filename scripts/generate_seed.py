@@ -1,52 +1,185 @@
-"""Génère data/seed_monthly_closes.csv depuis Coin Metrics community data.
+"""Generate data/seed_monthly_closes.csv from the Coin Metrics Community API.
 
-Clôture mensuelle = dernier point journalier d'un mois CIVIL CLOS (Synchro §4.4).
-Source : github.com/coinmetrics/data (tier Community, licence Creative Commons).
-Usage : python scripts/generate_seed.py
+Monthly close = ``PriceUSD`` dated the last calendar day (UTC) of a CLOSED
+month. Every check runs before the output file is touched: on any failure the
+script exits with a non-zero code and leaves an existing CSV untouched.
+
+Source: Coin Metrics Community Data (keyless, CC BY-NC 4.0).
+Usage: python scripts/generate_seed.py [output_path]
 """
-import csv, io, sys, urllib.request
-from datetime import date
 
-SRC = "https://raw.githubusercontent.com/coinmetrics/data/master/csv/btc.csv"
+from __future__ import annotations
+
+import calendar
+import csv
+import math
+import os
+import sys
+import tempfile
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import requests
+
+API_URL = "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics"
 OUT = "data/seed_monthly_closes.csv"
 
-def main(out_path=OUT):
-    print(f"Téléchargement {SRC} …", file=sys.stderr)
-    raw = urllib.request.urlopen(SRC, timeout=60).read().decode("utf-8")
-    reader = csv.DictReader(io.StringIO(raw))
+TIMEOUT = (5, 30)  # (connect, read) — requests has no default timeout
+PAGE_SIZE = 10_000
+FIRST_MONTH = "2010-07"  # first month of the Coin Metrics BTC price history
 
-    monthly = {}  # 'YYYY-MM' -> price (dernier jour du mois ; CSV trié chrono)
-    for row in reader:
-        t, p = row.get("time", "").strip(), row.get("PriceUSD", "").strip()
-        if not t or not p:
-            continue
+
+class SeedError(Exception):
+    """The seed cannot be generated safely; nothing must be written."""
+
+
+def fetch_daily_prices() -> dict[str, str | None]:
+    """Return every daily ``{'YYYY-MM-DD': raw PriceUSD}``, following pagination."""
+    params = {
+        "assets": "btc",
+        "metrics": "PriceUSD",
+        "frequency": "1d",
+        "paging_from": "start",  # the API pages from the end by default
+        "page_size": PAGE_SIZE,
+    }
+    daily: dict[str, str | None] = {}
+    seen_tokens: set[str] = set()
+    while True:
         try:
-            monthly[t[:7]] = float(p)
-        except ValueError:
-            continue
+            response = requests.get(API_URL, params=params, timeout=TIMEOUT)
+            response.raise_for_status()
+            payload = response.json()
+        except (requests.RequestException, ValueError) as exc:
+            raise SeedError(f"Coin Metrics API request failed: {exc}") from exc
 
-    today = date.today()
-    current = f"{today.year:04d}-{today.month:02d}"
-    closed = {m: v for m, v in monthly.items() if m < current}  # exclut mois courant
-    months = sorted(closed)
+        try:
+            for row in payload["data"]:
+                day = date.fromisoformat(row["time"][:10]).isoformat()
+                daily[day] = row.get("PriceUSD")
+            token = payload.get("next_page_token")
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
+            raise SeedError(f"unexpected Coin Metrics API response: {exc!r}") from exc
 
-    # contrôle d'intégrité : trous
-    gaps = []
-    for i in range(1, len(months)):
-        y0, m0 = map(int, months[i-1].split("-"))
-        y1, m1 = map(int, months[i].split("-"))
-        if (y1*12 + m1) != (y0*12 + m0) + 1:
-            gaps.append((months[i-1], months[i]))
-    if gaps:
-        print(f"⚠ {len(gaps)} trou(s) : {gaps[:5]}", file=sys.stderr)
+        if not token:
+            return daily
+        if token in seen_tokens:
+            raise SeedError("Coin Metrics API pagination is looping")
+        seen_tokens.add(token)
+        params = {**params, "next_page_token": token}
 
-    with open(out_path, "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["month", "price"])
-        for m in months:
-            w.writerow([m, f"{closed[m]:.10g}"])
 
-    print(f"✓ {len(months)} mois — {months[0]} → {months[-1]} → {out_path}", file=sys.stderr)
+def _closed_months(now: datetime) -> list[str]:
+    """Return every month from ``FIRST_MONTH`` to the last closed month (UTC)."""
+    year, month = (int(part) for part in FIRST_MONTH.split("-"))
+    months = []
+    while (year, month) < (now.year, now.month):
+        months.append(f"{year:04d}-{month:02d}")
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return months
+
+
+def _last_day(month: str) -> str:
+    year, month_num = (int(part) for part in month.split("-"))
+    return f"{month}-{calendar.monthrange(year, month_num)[1]:02d}"
+
+
+def _parse_price(day: str, raw: str) -> float:
+    try:
+        price = float(raw)
+    except (TypeError, ValueError):
+        raise SeedError(f"invalid price on {day}: {raw!r}") from None
+    if not math.isfinite(price) or price <= 0:
+        raise SeedError(f"invalid price on {day}: {raw!r}")
+    return price
+
+
+def derive_monthly_closes(daily: dict[str, str | None], now: datetime) -> dict[str, float]:
+    """Return ``{'YYYY-MM': close}`` for every closed month, or raise ``SeedError``.
+
+    A null price counts as a missing day.
+    """
+    days = {day for day, raw in daily.items() if raw is not None}
+    if not days:
+        raise SeedError("Coin Metrics API returned no price")
+
+    first_month = min(days)[:7]
+    if first_month != FIRST_MONTH:
+        raise SeedError(f"series starts in {first_month}, expected {FIRST_MONTH}")
+
+    expected = _closed_months(now)
+    present = {day[:7] for day in days}
+    missing = [month for month in expected if month not in present]
+    if missing:
+        raise SeedError(f"missing closed month(s): {', '.join(missing)}")
+
+    incomplete = [_last_day(month) for month in expected if _last_day(month) not in days]
+    if incomplete:
+        raise SeedError(f"missing last day of month: {', '.join(incomplete)}")
+
+    return {month: _parse_price(_last_day(month), daily[_last_day(month)]) for month in expected}
+
+
+def find_missing_days(daily: dict[str, str | None], last_day: str) -> list[str]:
+    """Return days without a price between the first priced day and ``last_day``."""
+    days = {day for day, raw in daily.items() if raw is not None}
+    current, end = date.fromisoformat(min(days)), date.fromisoformat(last_day)
+    missing = []
+    while current <= end:
+        if current.isoformat() not in days:
+            missing.append(current.isoformat())
+        current += timedelta(days=1)
+    return missing
+
+
+def write_csv(closes: dict[str, float], out_path: Path | str) -> None:
+    """Write the CSV atomically: temporary file in the same folder, then replace."""
+    out_path = Path(out_path)
+    fd, tmp_name = tempfile.mkstemp(
+        dir=out_path.parent, prefix=f".{out_path.name}.", suffix=".tmp"
+    )
+    try:
+        with os.fdopen(fd, "w", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["month", "price"])
+            for month, price in closes.items():
+                writer.writerow([month, f"{price:.10g}"])
+        # mkstemp creates the file as 0600: keep the mode a plain open() would give.
+        if out_path.exists():
+            mode = out_path.stat().st_mode & 0o777
+        else:
+            umask = os.umask(0)
+            os.umask(umask)
+            mode = 0o666 & ~umask
+        os.chmod(tmp_name, mode)
+        os.replace(tmp_name, out_path)
+    except BaseException:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
+
+
+def main(out_path: Path | str = OUT, now: datetime | None = None) -> int:
+    """Generate the seed; return the process exit code."""
+    now = now if now is not None else datetime.now(timezone.utc)
+    print(f"Fetching {API_URL} ...", file=sys.stderr)
+    try:
+        daily = fetch_daily_prices()
+        closes = derive_monthly_closes(daily, now)
+        months = list(closes)
+        missing_days = find_missing_days(daily, _last_day(months[-1]))
+        if missing_days:
+            print(
+                f"WARNING: {len(missing_days)} missing mid-month day(s), closes unaffected: "
+                f"{', '.join(missing_days)}",
+                file=sys.stderr,
+            )
+        write_csv(closes, out_path)
+    except (SeedError, OSError) as exc:
+        print(f"ERROR: {exc} - CSV not written", file=sys.stderr)
+        return 1
+
+    print(f"OK: {len(months)} months, {months[0]} -> {months[-1]}, {out_path}", file=sys.stderr)
+    return 0
+
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else OUT)
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else OUT))
