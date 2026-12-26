@@ -1,5 +1,6 @@
 # Local dev / tooling
 .dev-mode/
+.claude/
 .venv/
 
 # Secrets (keyless by design — a key is never required)
@@ -10,8 +11,12 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
-# Local database (regenerated on first launch)
-forecast.db
+# Local database: holds the user's personal parameters (BTC stack, expenses).
+# Never commit it, its SQLite side files, copies or backups.
+*.db
+*.db-*
+*.db.*
+*.sqlite*
 
 # Spreadsheet oracle sources — personal data, not versioned (fixtures are)
 *.ods
