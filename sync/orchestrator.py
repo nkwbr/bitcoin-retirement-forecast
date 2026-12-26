@@ -99,7 +99,7 @@ class SyncOrchestrator:
             log.error("%s: %s", exc.code, exc)
             return _DEGRADED_STATUS_BY_ERROR_CODE[exc.code], ()
 
-        derived = self._deriver.derive(payload["prices"], now)
+        derived = self._deriver.derive(payload["prices"])
         self._reconciler.reconcile(derived, window)
 
         # Spec defines no combined code for volume+freshness together; the

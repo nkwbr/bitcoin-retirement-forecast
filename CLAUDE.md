@@ -48,6 +48,7 @@
   - English DTO fields (ST8: `arr_reel`, `cdv_*`)
   - Bear constants outside `config/` (ST7: inside)
   - `reference_price` injected (ST8: user input)
+  - CoinGecko close of month M = point dated the 1st of M+1 at 00:00 UTC, no fallback if missing (Synchro §4.4, ST7: last point dated in M)
   - inflation and spending growth rates > -100% (ST8: ≥)
 
 ## Glossary

@@ -1,41 +1,38 @@
 """Monthly-close derivation (Synchro v1.3 §4.2, §4.4, §4.5).
 
-Converts UTC millisecond timestamps to (year, month) keys and keeps the last
-point of each closed month. UTC everywhere — never a naive datetime (ST7 §9).
+CoinGecko dates its daily points at 00:00 UTC: the point of day D is the close
+of day D-1. The close of month M is therefore the point dated the 1st of month
+M+1 at 00:00 UTC — NOT the last point dated inside M, which is the close of
+the day before last (deliberate deviation from §4.4, see CLAUDE.md).
+UTC everywhere — never a naive datetime (ST7 §9).
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+DAY_MS = 86_400_000
 
 
 class MonthlyCloseDeriver:
     """Derives monthly closes from the raw daily price series."""
 
-    def derive(self, prices: list[list[float]], now: datetime | None = None) -> dict[str, float]:
+    def derive(self, prices: list[list[float]]) -> dict[str, float]:
         """Map ``[[ts_ms, price], ...]`` to ``{'YYYY-MM': close_price}``.
 
-        For each civil-month key, keeps the LAST point received (§4.4 — the
-        source order is not assumed). The current, not-yet-closed month is
-        dropped (§4.5): with a daily ``days=365`` series it is the only month
-        that can ever be open.
+        Only points dated the 1st of a month at exactly 00:00 UTC are closes.
+        If that point is missing the month is not derived: falling back on an
+        earlier point would freeze a wrong ``real`` close. The current price
+        (last point of the response, dated at the time of the call) is never
+        at exactly 00:00, hence ignored — and so is the open month.
         """
-        now = now if now is not None else datetime.now(timezone.utc)
-        current_key = (now.year, now.month)
-
-        latest_by_month: dict[tuple[int, int], tuple[datetime, float]] = {}
+        closes: dict[str, float] = {}
         for timestamp_ms, price in prices:
-            # Calendar arithmetic stays in stdlib — no manual day-counting,
-            # leap years included (§4.2).
-            point_date = datetime.fromtimestamp(timestamp_ms / 1000, tz=timezone.utc)
-            key = (point_date.year, point_date.month)
-            if key == current_key:
+            if timestamp_ms % DAY_MS != 0:
                 continue
-            seen = latest_by_month.get(key)
-            if seen is None or point_date > seen[0]:
-                latest_by_month[key] = (point_date, price)
-
-        return {
-            f"{year:04d}-{month:02d}": price
-            for (year, month), (_, price) in sorted(latest_by_month.items())
-        }
+            point = datetime.fromtimestamp(timestamp_ms / 1000, tz=timezone.utc)
+            if point.day != 1:
+                continue
+            closed_day = point - timedelta(days=1)
+            closes[f"{closed_day.year:04d}-{closed_day.month:02d}"] = price
+        return dict(sorted(closes.items()))
