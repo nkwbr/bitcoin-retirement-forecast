@@ -170,5 +170,5 @@ automatically with the new inputs.
   (keyless — no account or API key needed). All requests stay local to your
   machine; CoinGecko is the only external service the app talks to.
 - **Historical seed**: the long-term monthly close history is seeded from
-  **Coin Metrics Community Data**, distributed under a Creative Commons license.
+  **Coin Metrics Community Data**, distributed under CC BY-NC 4.0.
   Attribution to Coin Metrics is included in the project's README.

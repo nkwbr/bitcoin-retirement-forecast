@@ -134,7 +134,7 @@ https://www.coingecko.com
 ### Coin Metrics
 
 Historical seed data (2010-07 → 2026-05) sourced from Coin Metrics Community
-Data, licensed under CC BY 4.0.
+Data, licensed under CC BY-NC 4.0.
 
 https://coinmetrics.io/community-network-data/
 
