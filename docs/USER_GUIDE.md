@@ -186,7 +186,7 @@ automatically with the new inputs.
 - **Recent prices**: synced at every launch from the public **CoinGecko** API
   (keyless — no account or API key needed). All requests stay local to your
   machine; CoinGecko is the only data service. The page also loads
-  Chart.js (cdnjs) and its fonts (Google).
+  its fonts from Google; offline, it falls back to your system fonts.
 - **Historical seed**: the long-term monthly close history is seeded from
   **Coin Metrics Community Data**, distributed under CC BY-NC 4.0. The peaks
   and troughs of past cycles come from the same source; the current cycle is
