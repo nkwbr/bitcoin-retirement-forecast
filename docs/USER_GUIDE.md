@@ -39,20 +39,32 @@ The header shows the app title and two controls on the right:
   status — if you need technical detail about a sync attempt, check the
   application logs.
 - **⚙ Parameters button** — opens the parameters modal, where you can review and
-  edit your simulation inputs (see section 8).
-- **Projection menu** — just below the header, switches the whole dashboard between
-  five price projections:
-  - **Power law (bear)** — the default: 30% of the historical power law's growth, easing to 3% per year by 2055.
-  - **Gold share (bear)** — Bitcoin's share of gold's market value grows along an S-curve towards a 10% cap (95% of it reached in 2050), with gold itself growing 3% per year. If Bitcoin is already near or above the cap, its share stays constant.
-  - **VanEck bear** — a constant 2% per year, the growth rate of VanEck's published bear case (January 2026).
-  - **Real stagnation** — the price only follows the inflation rate set in your parameters, so its purchasing power never changes.
-  - **Average of all projections** — the geometric mean of the four others, year by year. This kind of mean keeps the highest curve from dominating.
+  edit your simulation inputs (see section 10).
 
-All five start from the same point, the average of the last 12 monthly closes, so every curve moves when a new close comes in. The choice is remembered by your browser. The value of gold is a December 2026 snapshot stored in the code. The 10% cap and gold's 3% growth are assumptions, not forecasts.
+## 4. Projections
 
-**Crash every 4 years** — a checkbox next to the projection menu, usable with any projection. Every 4 years (2030, 2034, ...) the price falls, then climbs back to the projection over 3 years. It never rises above the projection. The depth of each fall is extrapolated from the past cycles. Two measures are used. The chart shows the fall from peak to trough, on daily closes, which has become less deep each time. The projection is a yearly average, not a peak, so the fall applied to it is smaller: how far each past trough was below the average of the 12 months before it. A projected low also never goes below the previous low, as in every cycle so far (if the projection itself is lower, there is no crash). The current cycle is shown but only counts once it is over. With just four completed cycles, this is an order of magnitude, not a forecast. A year with a crash shows a low price for that whole year, including in the table. It makes selling more painful, but purchases made during a crash are cheaper: if you are still accumulating, the result can improve. The **Crash depth** chart shows the past crashes, the current cycle and the extrapolated ones. It only appears when the option is on.
+The menu just below the header switches the whole dashboard between five price projections. The choice is remembered by your browser.
 
-## 4. KPI cards
+- **Power law (bear)** — the default: 30% of the historical power law's growth, easing to 3% per year by 2055.
+- **Gold share (bear)** — Bitcoin's share of gold's market value grows along an S-curve towards a 10% cap (95% of it reached in 2050), with gold itself growing 3% per year. If Bitcoin is already near or above the cap, its share stays constant.
+- **VanEck bear** — a constant 2% per year, the growth rate of VanEck's published bear case (January 2026).
+- **Real stagnation** — the price only follows the inflation rate set in your parameters, so its purchasing power never changes.
+- **Average of all projections** — the geometric mean of the four others, year by year. This kind of mean keeps the highest curve from dominating.
+
+All five start from the same point, the average of the last 12 monthly closes, so every curve moves when a new close comes in. The value of gold is a December 2026 snapshot stored in the code. The 10% cap and gold's 3% growth are assumptions, not forecasts.
+
+## 5. Crash option
+
+The **Crash every 4 years** checkbox, next to the projection menu, works with any projection. Every 4 years (2030, 2034, ...) the price falls, then climbs back to the projection over 3 years. It never rises above the projection.
+
+- **How deep** — extrapolated from the past cycles, by comparing each past trough with the average of the 12 months before it. With the published data, that is about 52% below the projection in 2030, shrinking to about 36% in 2070.
+- **Never below the previous low** — a projected low stays at or above the one before it, as in every cycle so far. If the projection itself is lower, there is no crash.
+- **Crash depth chart** — shows the past crashes, the current cycle and the extrapolated ones, only when the option is on. It measures the fall from peak to trough, on daily closes, so its figures are larger than the fall applied to the projection, which is a yearly average and not a peak.
+- **Current cycle** — shown in the chart, but only used to extrapolate the depths once it is over. Its lowest close already counts as the previous low.
+
+A year with a crash shows a low price for that whole year, including in the table. It makes selling more painful, but purchases made during a crash are cheaper: if you are still accumulating, the result can improve. With just four completed cycles, all this is an order of magnitude, not a forecast.
+
+## 6. KPI cards
 
 A row of summary cards sits at the top of the dashboard:
 
@@ -79,7 +91,7 @@ A row of summary cards sits at the top of the dashboard:
 > value that smooths short-term volatility. These two figures will
 > generally differ, sometimes significantly.
 
-## 5. Parameters bar
+## 7. Parameters bar
 
 Just below the KPI cards, a compact bar recaps the simulation inputs that are
 currently active: the current year, monthly spending, inflation rate,
@@ -95,7 +107,7 @@ the power law.
 > not the current calendar year; it is the first year beyond the last
 > observed data point.
 
-## 6. Charts
+## 8. Charts
 
 Four charts visualize the projection in detail, plus a fifth when the crash option is on:
 
@@ -140,7 +152,7 @@ Four charts visualize the projection in detail, plus a fifth when the crash opti
 > Setting an inflation rate above the long-term ARR plateau (3%) will
 > always produce a declining real price in the later projection years.
 
-## 7. Data table
+## 9. Data table
 
 Below the charts, a full year-by-year table lists every row of the projection,
 historical and projected alike.
@@ -157,7 +169,7 @@ historical and projected alike.
   above zero) and in **red** when they represent a negative one (e.g. a negative
   return, or a stack/portfolio that has gone to zero or below).
 
-## 8. Parameters modal
+## 10. Parameters modal
 
 Opened from the ⚙ Parameters button, this form lets you adjust the inputs that
 drive the projection:
@@ -181,7 +193,7 @@ what to correct. On a successful save, the modal closes and the entire dashboard
 — KPIs, charts, parameters bar and table — recalculates and refreshes
 automatically with the new inputs.
 
-## 9. Data sources
+## 11. Data sources
 
 - **Recent prices**: synced at every launch from the public **CoinGecko** API
   (keyless — no account or API key needed). All requests stay local to your
@@ -192,3 +204,7 @@ automatically with the new inputs.
   and troughs of past cycles come from the same source; the current cycle is
   updated from the daily prices in the CoinGecko answer.
   Attribution to Coin Metrics is included in the project's README.
+
+---
+
+© 2026 nkwbr

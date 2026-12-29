@@ -97,12 +97,14 @@ footer a:hover{color:var(--gold)}
     <a href="#overview">1. Overview</a>
     <a href="#getting-started">2. Getting started</a>
     <a href="#header">3. Header</a>
-    <a href="#kpi-cards">4. KPI cards</a>
-    <a href="#params-bar">5. Parameters bar</a>
-    <a href="#charts">6. Charts</a>
-    <a href="#data-table">7. Data table</a>
-    <a href="#params-modal">8. Parameters modal</a>
-    <a href="#data-sources">9. Data sources</a>
+    <a href="#projections">4. Projections</a>
+    <a href="#crash-option">5. Crash option</a>
+    <a href="#kpi-cards">6. KPI cards</a>
+    <a href="#params-bar">7. Parameters bar</a>
+    <a href="#charts">8. Charts</a>
+    <a href="#data-table">9. Data table</a>
+    <a href="#params-modal">10. Parameters modal</a>
+    <a href="#data-sources">11. Data sources</a>
   </nav>
 
   <main class="guide-content">
@@ -146,23 +148,37 @@ footer a:hover{color:var(--gold)}
         sync attempt, check the application logs.</li>
         <li><strong>⚙ Parameters button</strong> — opens the parameters modal, where you
         can review and edit your simulation inputs (see
-        <a href="#params-modal">section 8</a>).</li>
-        <li><strong>Projection menu</strong> — just below the header, switches the whole
-        dashboard between five price projections:
-        <ul>
-          <li><strong>Power law (bear)</strong> — the default: 30% of the historical power law's growth, easing to 3% per year by 2055.</li>
-          <li><strong>Gold share (bear)</strong> — Bitcoin's share of gold's market value grows along an S-curve towards a 10% cap (95% of it reached in 2050), with gold itself growing 3% per year. If Bitcoin is already near or above the cap, its share stays constant.</li>
-          <li><strong>VanEck bear</strong> — a constant 2% per year, the growth rate of VanEck's published bear case (January 2026).</li>
-          <li><strong>Real stagnation</strong> — the price only follows the inflation rate set in your parameters, so its purchasing power never changes.</li>
-          <li><strong>Average of all projections</strong> — the geometric mean of the four others, year by year. This kind of mean keeps the highest curve from dominating.</li>
-        </ul></li>
+        <a href="#params-modal">section 10</a>).</li>
       </ul>
-      <p>All five start from the same point, the average of the last 12 monthly closes, so every curve moves when a new close comes in. The choice is remembered by your browser. The value of gold is a December 2026 snapshot stored in the code. The 10% cap and gold's 3% growth are assumptions, not forecasts.</p>
-      <p><strong>Crash every 4 years</strong> — a checkbox next to the projection menu, usable with any projection. Every 4 years (2030, 2034, ...) the price falls, then climbs back to the projection over 3 years. It never rises above the projection. The depth of each fall is extrapolated from the past cycles. Two measures are used. The chart shows the fall from peak to trough, on daily closes, which has become less deep each time. The projection is a yearly average, not a peak, so the fall applied to it is smaller: how far each past trough was below the average of the 12 months before it. A projected low also never goes below the previous low, as in every cycle so far (if the projection itself is lower, there is no crash). The current cycle is shown but only counts once it is over. With just four completed cycles, this is an order of magnitude, not a forecast. A year with a crash shows a low price for that whole year, including in the table. It makes selling more painful, but purchases made during a crash are cheaper: if you are still accumulating, the result can improve. The <strong>Crash depth</strong> chart shows the past crashes, the current cycle and the extrapolated ones. It only appears when the option is on.</p>
+    </section>
+
+    <section id="projections">
+      <h2>4. Projections</h2>
+      <p>The menu just below the header switches the whole dashboard between five price projections. The choice is remembered by your browser.</p>
+      <ul>
+        <li><strong>Power law (bear)</strong> — the default: 30% of the historical power law's growth, easing to 3% per year by 2055.</li>
+        <li><strong>Gold share (bear)</strong> — Bitcoin's share of gold's market value grows along an S-curve towards a 10% cap (95% of it reached in 2050), with gold itself growing 3% per year. If Bitcoin is already near or above the cap, its share stays constant.</li>
+        <li><strong>VanEck bear</strong> — a constant 2% per year, the growth rate of VanEck's published bear case (January 2026).</li>
+        <li><strong>Real stagnation</strong> — the price only follows the inflation rate set in your parameters, so its purchasing power never changes.</li>
+        <li><strong>Average of all projections</strong> — the geometric mean of the four others, year by year. This kind of mean keeps the highest curve from dominating.</li>
+      </ul>
+      <p>All five start from the same point, the average of the last 12 monthly closes, so every curve moves when a new close comes in. The value of gold is a December 2026 snapshot stored in the code. The 10% cap and gold's 3% growth are assumptions, not forecasts.</p>
+    </section>
+
+    <section id="crash-option">
+      <h2>5. Crash option</h2>
+      <p>The <strong>Crash every 4 years</strong> checkbox, next to the projection menu, works with any projection. Every 4 years (2030, 2034, ...) the price falls, then climbs back to the projection over 3 years. It never rises above the projection.</p>
+      <ul>
+        <li><strong>How deep</strong> — extrapolated from the past cycles, by comparing each past trough with the average of the 12 months before it. With the published data, that is about 52% below the projection in 2030, shrinking to about 36% in 2070.</li>
+        <li><strong>Never below the previous low</strong> — a projected low stays at or above the one before it, as in every cycle so far. If the projection itself is lower, there is no crash.</li>
+        <li><strong>Crash depth chart</strong> — shows the past crashes, the current cycle and the extrapolated ones, only when the option is on. It measures the fall from peak to trough, on daily closes, so its figures are larger than the fall applied to the projection, which is a yearly average and not a peak.</li>
+        <li><strong>Current cycle</strong> — shown in the chart, but only used to extrapolate the depths once it is over. Its lowest close already counts as the previous low.</li>
+      </ul>
+      <p>A year with a crash shows a low price for that whole year, including in the table. It makes selling more painful, but purchases made during a crash are cheaper: if you are still accumulating, the result can improve. With just four completed cycles, all this is an order of magnitude, not a forecast.</p>
     </section>
 
     <section id="kpi-cards">
-      <h2>4. KPI cards</h2>
+      <h2>6. KPI cards</h2>
       <p>A row of summary cards sits at the top of the dashboard:</p>
       <ul>
         <li><strong>Theoretical ARR</strong> — the theoretical annual rate of return the
@@ -191,7 +207,7 @@ footer a:hover{color:var(--gold)}
     </section>
 
     <section id="params-bar">
-      <h2>5. Parameters bar</h2>
+      <h2>7. Parameters bar</h2>
       <p>Just below the KPI cards, a compact bar recaps the simulation inputs that are
       currently active: the current year, monthly spending, inflation rate,
       lifestyle growth rate, the ARR plateau level and the year it is reached, and
@@ -209,7 +225,7 @@ footer a:hover{color:var(--gold)}
     </section>
 
     <section id="charts">
-      <h2>6. Charts</h2>
+      <h2>8. Charts</h2>
       <p>Four charts visualize the projection in detail, plus a fifth when the crash option is on:</p>
       <ul>
         <li><strong>BTC Price — Nominal &amp; Real</strong> — the projected Bitcoin price
@@ -253,7 +269,7 @@ footer a:hover{color:var(--gold)}
     </section>
 
     <section id="data-table">
-      <h2>7. Data table</h2>
+      <h2>9. Data table</h2>
       <p>Below the charts, a full year-by-year table lists every row of the projection,
       historical and projected alike.</p>
       <ul>
@@ -275,7 +291,7 @@ footer a:hover{color:var(--gold)}
     </section>
 
     <section id="params-modal">
-      <h2>8. Parameters modal</h2>
+      <h2>10. Parameters modal</h2>
       <p>Opened from the ⚙ Parameters button, this form lets you adjust the inputs that
       drive the projection:</p>
       <ul>
@@ -299,7 +315,7 @@ footer a:hover{color:var(--gold)}
     </section>
 
     <section id="data-sources">
-      <h2>9. Data sources</h2>
+      <h2>11. Data sources</h2>
       <ul>
         <li><strong>Recent prices</strong>: synced at every launch from the public
         <strong>CoinGecko</strong> API (keyless — no account or API key needed). All
@@ -318,7 +334,7 @@ footer a:hover{color:var(--gold)}
 </div>
 
 <footer>
-  <span>Bear Scenarios</span>
+  <span>Bear Scenarios · © 2026 nkwbr</span>
   <a href="/">← Back to Dashboard</a>
 </footer>
 </div>

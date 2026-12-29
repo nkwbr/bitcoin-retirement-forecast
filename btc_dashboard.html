@@ -88,8 +88,6 @@ input[type=number]{-moz-appearance:textfield}
 .proj-bar span{font-size:.75rem;color:var(--grey)}
 .proj-bar .crash-toggle{display:flex;align-items:center;gap:.5rem;font-size:.8rem;letter-spacing:0;text-transform:none;color:var(--white);cursor:pointer;margin-left:1rem}
 .proj-bar .crash-toggle input{accent-color:var(--red);cursor:pointer}
-#crashSummary{flex-basis:100%;color:var(--red)}
-#crashSummary:empty{display:none}
 .pl-only.off{display:none}
 
 /* CHARTS */
@@ -163,7 +161,6 @@ footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
   <select id="projectionSelect" onchange="selectProjection(this.value)"></select>
   <span id="projectionSummary"></span>
   <label class="crash-toggle"><input type="checkbox" id="crashToggle" onchange="toggleCrash(this.checked)"> Crash every 4 years</label>
-  <span id="crashSummary"></span>
 </div>
 
 <div class="kpi-grid">
@@ -351,24 +348,6 @@ function toggleCrash(on){
 function renderCrash(outlook, applied){
   document.getElementById('crashToggle').checked=applied;
   document.getElementById('crashCard').style.display=outlook&&applied?'':'none';
-  const pct=d=>'−'+Math.round(d*100)+'%';
-  let text='';
-  if(outlook && applied){
-    const past=outlook.history.filter(h=>h.complete).map(h=>pct(h.drawdown)).join(', ');
-    const latest=outlook.history[outlook.history.length-1];
-    const running=latest&&!latest.complete?latest:null;
-    const next=outlook.projected.slice(0,3).map(c=>pct(c.drawdown)+' in '+c.year).join(', ');
-    const last=outlook.projected[outlook.projected.length-1];
-    text='Peak to trough (daily closes): past '+past
-      +(running?' · current '+pct(running.drawdown)+' so far':'')
-      +(next?' · extrapolated '+next+(outlook.projected.length>3?' … '+pct(last.drawdown)+' in '+last.year:''):'');
-    // Smaller than peak to trough: a projection is a yearly average, not a peak.
-    const first=outlook.projected[0];
-    if(first) text+=' · Applied to the projection: up to '+pct(first.below_average)+' in '+first.year
-      +(outlook.projected.length>1?' … '+pct(last.below_average)+' in '+last.year:'')
-      +(outlook.floor!=null?', never below the previous low ('+fmt$(outlook.floor)+') unless the projection itself is lower':'');
-  }
-  document.getElementById('crashSummary').textContent=text;
 }
 
 function renderProjection(list, id){
