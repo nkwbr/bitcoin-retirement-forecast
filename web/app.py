@@ -30,7 +30,7 @@ from domain.errors import (
 from domain.models import ForecastExportDTO
 from domain.pipeline import ForecastPipeline
 from domain.projections import DEFAULT_PROJECTION, PROJECTIONS
-from storage.dao import AppMetaDAO, ForecastParamsDAO, MonthlyCloseDAO
+from storage.dao import AppMetaDAO, DailyCloseDAO, ForecastParamsDAO, MonthlyCloseDAO
 from storage.db import get_connection
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -119,6 +119,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     "message": "Empty database — run sync first.",
                 }), 503
 
+            daily_closes = DailyCloseDAO(conn).get_daily_closes()
             raw = ForecastParamsDAO(conn).load_raw()
             # reference_price is always overwritten with the last DB monthly close —
             # never a user-editable field (ST8 §3.1: KPI current_portfolio, distinct
@@ -129,13 +130,15 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 raw["reference_price"] = last_close.price
             flow_params = FlowParams.model_construct(**raw)
             try:
-                dto = ForecastPipeline().run(closes, flow_params, projection, crash)
+                dto = ForecastPipeline().run(
+                    closes, flow_params, projection, crash, daily_closes
+                )
                 payload = dto_to_dict(dto)
                 payload["projections"] = [dataclasses.asdict(p) for p in PROJECTIONS]
                 # Served even when the option is off: the dashboard always charts it.
                 try:
                     payload["crash_outlook"] = dataclasses.asdict(
-                        crash_outlook(closes, dto.params.anchor_year, BEAR_CONSTANTS.HORIZON)
+                        crash_outlook(daily_closes, dto.params.anchor_year, BEAR_CONSTANTS.HORIZON)
                     )
                 except InsufficientCrashHistoryError:
                     payload["crash_outlook"] = None
@@ -207,7 +210,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 return jsonify(dao.load_raw())
 
             body = request.get_json(silent=True)
-            if not body:
+            if not isinstance(body, dict) or not body:
                 return jsonify({"error": "INVALID_JSON"}), 400
 
             # reference_price is no longer a user-editable field (ST8 §3.1):

@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 
-# Verbatim DDL — ST7 §3.1. Do not edit without a schema_version bump.
+# Verbatim DDL — ST7 §3.1. No migration mechanism: only add tables (IF NOT EXISTS).
 SCHEMA_DDL = """
 CREATE TABLE IF NOT EXISTS monthly_close (
     month      TEXT PRIMARY KEY,                 -- 'YYYY-MM' (mois civil clos)
@@ -21,7 +21,12 @@ CREATE TABLE IF NOT EXISTS monthly_close (
     updated_at TEXT NOT NULL                     -- horodatage ISO 8601 UTC
 );
 
-CREATE TABLE IF NOT EXISTS app_meta (            -- last_sync_date, schema_version
+CREATE TABLE IF NOT EXISTS daily_close (         -- mesure des krachs uniquement (SF9 §4.6)
+    day   TEXT PRIMARY KEY,                      -- 'YYYY-MM-DD' (jour civil clos, UTC)
+    price REAL NOT NULL                          -- clôture quotidienne USD
+);
+
+CREATE TABLE IF NOT EXISTS app_meta (            -- last_sync_date
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
@@ -87,5 +92,21 @@ def seed_from_csv(db_path: Path | str, csv_path: Path | str) -> SeedResult:
                     (price, now, month, price),
                 ).rowcount
         return SeedResult(inserted, corrected)
+    finally:
+        conn.close()
+
+
+def seed_cycle_extremes(db_path: Path | str, csv_path: Path | str) -> None:
+    """Apply the published peaks and troughs (header ``day,price``); they overwrite stored days."""
+    with open(csv_path, newline="") as f:
+        rows = [(row["day"], float(row["price"])) for row in csv.DictReader(f)]
+    conn = get_connection(db_path)
+    try:
+        with conn:
+            conn.executemany(
+                "INSERT INTO daily_close (day, price) VALUES (?, ?)"
+                " ON CONFLICT(day) DO UPDATE SET price = excluded.price",
+                rows,
+            )
     finally:
         conn.close()

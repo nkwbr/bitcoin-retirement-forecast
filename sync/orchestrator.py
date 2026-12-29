@@ -47,13 +47,14 @@ class SyncResult:
 class SyncOrchestrator:
     """Runs the full synchronisation pipeline for one launch."""
 
-    def __init__(self, client, validator, deriver, reconciler, interpolator, meta_dao) -> None:
+    def __init__(self, client, validator, deriver, reconciler, interpolator, meta_dao, daily_dao) -> None:
         self._client = client
         self._validator = validator
         self._deriver = deriver
         self._reconciler = reconciler
         self._interpolator = interpolator
         self._meta_dao = meta_dao
+        self._daily_dao = daily_dao
 
     def run(self, now: datetime | None = None) -> SyncResult:
         """Execute synchronisation and return the sync status + metadata (§4.9)."""
@@ -101,6 +102,7 @@ class SyncOrchestrator:
 
         derived = self._deriver.derive(payload["prices"])
         self._reconciler.reconcile(derived, window)
+        self._daily_dao.add_missing(self._deriver.derive_daily(payload["prices"]))
 
         # Spec defines no combined code for volume+freshness together; the
         # first warning encountered (volume, then freshness) sets the status —

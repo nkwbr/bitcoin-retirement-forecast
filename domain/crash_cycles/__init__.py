@@ -2,9 +2,10 @@
 
 Three steps:
 
-1. ``cycle_drawdowns``: deepest peak-to-trough fall of the monthly closes inside
-   each 4-year window (2009-2012, 2013-2016, ...). The first year of a window is
-   the peak year; the cycle's trough falls in its second year.
+1. ``cycle_drawdowns``: deepest peak-to-trough fall of the daily closes inside
+   each 4-year window (2009-2012, 2013-2016, ...). Projected
+   crashes sit in the second year of each window; measured troughs may fall
+   elsewhere (2011, January 2015).
 2. ``projected_drawdowns``: log-linear fit of the COMPLETED cycles only, extended
    to the future ones. The running cycle is reported but not fitted (its trough
    may still be ahead); it enters the fit once its window is over.
@@ -23,21 +24,22 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from math import exp, log
 
 from domain.constants import CRASH_CONSTANTS, CrashConstants
 from domain.errors import InsufficientCrashHistoryError
-from domain.models import MonthlyClose, PriceEngineResult, ProjectedYear
+from domain.models import DailyClose, PriceEngineResult, ProjectedYear
 
 
 @dataclass(frozen=True)
 class CycleDrawdown:
-    """Deepest fall of the monthly closes inside one 4-year window."""
+    """Deepest fall of the daily closes inside one 4-year window."""
 
     start_year: int
     drawdown: float     # 0.75 = -75%
-    complete: bool      # False while the window is running, or if its start is missing
-    trough: str         # 'YYYY-MM' of the deepest close
+    complete: bool      # False while the window is still running
+    trough: str         # 'YYYY-MM-DD' of the deepest close
 
 
 @dataclass(frozen=True)
@@ -62,28 +64,27 @@ def _window_start(year: int, c: CrashConstants) -> int:
 
 
 def cycle_drawdowns(
-    closes: Sequence[MonthlyClose], constants: CrashConstants = CRASH_CONSTANTS
+    closes: Sequence[DailyClose], constants: CrashConstants = CRASH_CONSTANTS
 ) -> tuple[CycleDrawdown, ...]:
+    """Deepest fall per window. Gaps are fine as long as peaks and troughs are present."""
     c = constants
-    series = sorted(closes, key=lambda m: m.month)
+    series = sorted(closes, key=lambda c: c.day)
     peak: dict[int, float] = {}
     worst: dict[int, tuple[float, str]] = {}
     for close in series:
-        start = _window_start(close.month.year, c)
+        start = _window_start(close.day.year, c)
         peak[start] = max(peak.get(start, close.price), close.price)
         fall = 1 - close.price / peak[start]
         if start not in worst or fall > worst[start][0]:
-            worst[start] = (fall, close.month.strftime("%Y-%m"))
+            worst[start] = (fall, close.day.isoformat())
     if not series:
         return ()
-    first, last = series[0].month, series[-1].month
+    last = series[-1].day
     return tuple(
         CycleDrawdown(
             start,
             worst[start][0],
-            (last.year, last.month) >= (start + c.CYCLE_YEARS - 1, 12)
-            and ((first.year, first.month) <= (start, 1)
-                 or (start == c.FIRST_CYCLE_YEAR and first.year <= start + 1)),
+            last >= date(start + c.CYCLE_YEARS - 1, 12, 31),
             worst[start][1],
         )
         for start in sorted(worst)
@@ -91,7 +92,7 @@ def cycle_drawdowns(
 
 
 def crash_outlook(
-    closes: Sequence[MonthlyClose],
+    closes: Sequence[DailyClose],
     anchor_year: int,
     horizon: int,
     constants: CrashConstants = CRASH_CONSTANTS,

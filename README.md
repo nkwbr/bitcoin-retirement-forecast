@@ -30,7 +30,7 @@ projected trajectory can be read side by side.
 - Three alternative projections, selectable in the dashboard: share of gold's
   value, VanEck's bear case and real stagnation, plus the average of all four
 - Optional crash every 4 years on any projection, with depths extrapolated from
-  the stored price history, and a chart of past and extrapolated crash depths
+  daily-close peaks and troughs of past cycles, and a chart of past and extrapolated crash depths
 - MM4 anchor: projection seeded from a 4-year moving average of historical
   annual returns
 - Monthly BTC/USD price sync via the CoinGecko public API (keyless)
@@ -131,7 +131,7 @@ charge.
 
 ### CoinGecko
 
-Monthly BTC/USD closing prices via CoinGecko Public API (keyless, rolling
+Monthly closes, and daily closes used only to measure crash depths, via CoinGecko Public API (keyless, rolling
 365-day window). No API key required.
 
 https://www.coingecko.com

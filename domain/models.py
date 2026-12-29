@@ -26,6 +26,14 @@ class MonthlyClose:
 
 
 @dataclass(frozen=True)
+class DailyClose:
+    """One daily close, used only to measure crash depths (SF9 §4.6)."""
+
+    day: date
+    price: float
+
+
+@dataclass(frozen=True)
 class AnnualHistoryPoint:
     """One historical year (2009 .. anchor) — Aggregation v1.3 additive series."""
 

@@ -124,6 +124,7 @@ tr.tr-curr td:first-child{color:var(--gold)!important;font-weight:500}
 footer{border-top:1px solid var(--grey3);padding:1rem 0;display:flex;justify-content:space-between;font-size:.65rem;color:var(--grey);letter-spacing:.5px}
 footer a{color:var(--grey);text-decoration:none}
 footer a:hover{color:var(--gold)}
+footer a.attribution{text-decoration:underline}
 footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
 </style>
 </head>
@@ -228,7 +229,7 @@ footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
 <div class="card" id="crashCard" style="margin-bottom:2rem">
   <h3>Crash depth <span id="crash-chart-note">—</span></h3>
   <div class="chart-legend">
-    <div class="leg-item"><div class="leg-dot" style="background:#E05252"></div>Past cycles (monthly closes)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#E05252"></div>Past cycles (daily closes)</div>
     <div class="leg-item"><div class="leg-dot" style="background:#E8943A"></div>Current cycle, so far</div>
     <div class="leg-item"><div class="leg-dash" style="border-color:#E05252"></div>Future cycles (extrapolated)</div>
   </div>
@@ -259,7 +260,7 @@ footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
 
 <footer>
   <span>Bear Scenario · <span id="foot-projection">—</span> · <a href="/user-guide">User Guide</a></span>
-  <span id="foot-date"></span>
+  <span>Price data by <a class="attribution" href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> · <span id="foot-date"></span></span>
 </footer>
 </div>
 </div>
@@ -359,7 +360,7 @@ function renderCrash(outlook, applied){
     const running=latest&&!latest.complete?latest:null;
     const next=outlook.projected.slice(0,3).map(c=>pct(c.drawdown)+' in '+c.year).join(', ');
     const last=outlook.projected[outlook.projected.length-1];
-    text='Past cycles (monthly closes): '+past
+    text='Past cycles (daily closes): '+past
       +(running?' · Current: '+pct(running.drawdown)+' so far':'')
       +(next?' · Extrapolated: '+next+(outlook.projected.length>3?' … '+pct(last.drawdown)+' in '+last.year:''):'');
   }
@@ -434,7 +435,7 @@ function buildDashboard(data){
   // Runway — comes directly from the API (not recomputed from the series)
   const runVal=(data.params.runway==='Infinity')?Infinity:data.params.runway;
   const runway=!isFinite(runVal)?'∞':runVal+' yr';
-  const rc=!isFinite(runVal)?'green':runVal<10?'amber':'red';
+  const rc=runVal>=30?'green':runVal>=10?'amber':'red';   // Infinity included in green
 
   renderProjection(data.projections, data.params.projection);
   renderCrash(data.crash_outlook, data.params.crash_cycles);
@@ -581,7 +582,7 @@ function buildCharts(hist,proj,params){
 // Depth of each 4-year cycle: measured (solid), running (single point), extrapolated (dashed).
 function buildCrashChart(outlook){
   const depth=d=>+(-d*100).toFixed(1);
-  const past=h=>({x:Number(h.trough.slice(0,4))+(Number(h.trough.slice(5))-1)/12,y:depth(h.drawdown),when:'Trough '+h.trough});
+  const past=h=>({x:Number(h.trough.slice(0,4))+(Number(h.trough.slice(5,7))-1)/12,y:depth(h.drawdown),when:'Trough '+h.trough});
   const done=outlook.history.filter(h=>h.complete).map(past);
   const last=outlook.history[outlook.history.length-1];
   const running=last&&!last.complete?[{...past(last),when:'Lowest close so far '+last.trough}]:[];

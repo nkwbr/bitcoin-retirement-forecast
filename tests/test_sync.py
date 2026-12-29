@@ -12,10 +12,10 @@ import pytest
 import requests
 
 from config.app_config import AppConfig
-from storage.dao import AppMetaDAO, MonthlyCloseDAO
+from storage.dao import AppMetaDAO, DailyCloseDAO, MonthlyCloseDAO
 from storage.db import get_connection, init_schema
-from sync.client import BASE_URL_KEYLESS, BASE_URL_PRO, TIMEOUT, CoinGeckoClient
-from sync.deriver import MonthlyCloseDeriver
+from sync.client import BASE_URL, TIMEOUT, CoinGeckoClient
+from sync.deriver import DAY_MS, MonthlyCloseDeriver
 from sync.errors import SyncApiError, SyncGranularityError, SyncStructError
 from sync.interpolator import Interpolator
 from sync.orchestrator import SyncOrchestrator
@@ -95,6 +95,7 @@ def _orchestrator(client, dao, meta):
         reconciler=Reconciler(dao),
         interpolator=Interpolator(dao),
         meta_dao=meta,
+        daily_dao=DailyCloseDAO(dao._conn),
     )
 
 
@@ -107,19 +108,35 @@ def test_client_keyless_targets_public_api_with_mandatory_timeout():
         CoinGeckoClient(api_key=None).fetch_market_chart(days=365)
 
     args, kwargs = get.call_args
-    assert args[0] == f"{BASE_URL_KEYLESS}/coins/bitcoin/market_chart"
+    assert args[0] == f"{BASE_URL}/coins/bitcoin/market_chart"
     assert kwargs["params"] == {"vs_currency": "usd", "days": 365}
     assert kwargs["headers"] is None
     assert kwargs["timeout"] == TIMEOUT == (5, 10)
 
 
-def test_client_with_key_targets_pro_api_with_demo_header():
+def test_client_with_key_sends_demo_header_to_public_host():
     with patch("sync.client.requests.get", return_value=_FakeResponse({"prices": [[1, 2]]})) as get:
         CoinGeckoClient(api_key="secret").fetch_market_chart()
 
     args, kwargs = get.call_args
-    assert args[0] == f"{BASE_URL_PRO}/coins/bitcoin/market_chart"
+    assert args[0] == f"{BASE_URL}/coins/bitcoin/market_chart"
     assert kwargs["headers"] == {"x-cg-demo-api-key": "secret"}
+
+
+def test_daily_closes_are_stored_once_and_never_overwritten(tmp_path):
+    db_path = tmp_path / "forecast.db"
+    init_schema(db_path)
+    conn = get_connection(db_path)
+    dao = DailyCloseDAO(conn)
+    dao.add_missing({"2026-12-05": 43_018.0})
+    day = 1_796_515_200_000   # 2026-12-06 00:00 UTC: close of December 5
+    daily = MonthlyCloseDeriver().derive_daily([[day, 43_100.0], [day + DAY_MS, 44_000.0],
+                                                [day + DAY_MS + 5, 45_000.0]])
+    assert daily == {"2026-12-05": 43_100.0, "2026-12-06": 44_000.0}
+    dao.add_missing(daily)
+    assert [(c.day.isoformat(), c.price) for c in dao.get_daily_closes()] == [
+        ("2026-12-05", 43_018.0), ("2026-12-06", 44_000.0)]
+    conn.close()
 
 
 def test_client_network_failure_maps_to_sync_api_error_no_retry():

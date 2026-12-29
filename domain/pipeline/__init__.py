@@ -28,6 +28,7 @@ from domain.models import (
     FlowResult,
     ForecastExportDTO,
     ForecastParams,
+    DailyClose,
     MonthlyClose,
     PriceEngineResult,
     SeriesPoint,
@@ -49,11 +50,12 @@ class ForecastPipeline:
         flow_params: FlowParams,
         projection: str = DEFAULT_PROJECTION,
         crash_cycles: bool = False,
+        daily_closes: Sequence[DailyClose] = (),
     ) -> ForecastExportDTO:
         agg = Aggregator().aggregate(closes)
         price = project(projection, agg, flow_params.inflation_rate, bear=self._c)
         if crash_cycles:
-            outlook = crash_outlook(closes, agg.anchor_year, self._c.HORIZON)
+            outlook = crash_outlook(daily_closes, agg.anchor_year, self._c.HORIZON)
             price = apply_crashes(price, outlook.projected)
         flow = FlowEngine(self._c).run(
             FlowEngineInput(

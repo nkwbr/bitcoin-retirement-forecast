@@ -17,6 +17,16 @@ DAY_MS = 86_400_000
 class MonthlyCloseDeriver:
     """Derives monthly closes from the raw daily price series."""
 
+    def derive_daily(self, prices: list[list[float]]) -> dict[str, float]:
+        """Map the raw series to ``{'YYYY-MM-DD': close}``, closed days only (SF9 §4.6)."""
+        closes: dict[str, float] = {}
+        for timestamp_ms, price in prices:
+            if timestamp_ms % DAY_MS != 0:
+                continue   # current price: the day is still open
+            point = datetime.fromtimestamp(timestamp_ms / 1000, tz=timezone.utc)
+            closes[(point - timedelta(days=1)).date().isoformat()] = price
+        return closes
+
     def derive(self, prices: list[list[float]]) -> dict[str, float]:
         """Map ``[[ts_ms, price], ...]`` to ``{'YYYY-MM': close_price}``.
 

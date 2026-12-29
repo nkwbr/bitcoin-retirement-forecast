@@ -68,6 +68,7 @@ def main() -> None:
 
     from pathlib import Path as _Path
 
+    from storage.db import seed_cycle_extremes as _seed_extremes
     from storage.db import seed_from_csv as _seed
 
     _seed_csv = _Path(__file__).resolve().parent / "data" / "seed_monthly_closes.csv"
@@ -81,11 +82,17 @@ def main() -> None:
     else:
         log.warning("Seed CSV not found (%s) — starting without history", _seed_csv)
 
+    _extremes_csv = _seed_csv.with_name("seed_cycle_extremes.csv")
+    if _extremes_csv.exists():
+        _seed_extremes(config.db_path, _extremes_csv)
+    else:
+        log.warning("Cycle extremes not found (%s) — crash option unavailable", _extremes_csv)
+
     # Sync CoinGecko → SQLite (1 call/launch, degraded mode if KO).
     # SyncOrchestrator takes its collaborators (client/validator/deriver/
     # reconciler/interpolator/meta_dao), not a db_path — wired here from a
     # dedicated connection, closed before the app's per-request pool opens.
-    from storage.dao import AppMetaDAO, MonthlyCloseDAO
+    from storage.dao import AppMetaDAO, DailyCloseDAO, MonthlyCloseDAO
     from storage.db import get_connection
     from sync.client import CoinGeckoClient
     from sync.deriver import MonthlyCloseDeriver
@@ -106,6 +113,7 @@ def main() -> None:
                 reconciler=Reconciler(dao),
                 interpolator=Interpolator(dao),
                 meta_dao=AppMetaDAO(conn),
+                daily_dao=DailyCloseDAO(conn),
             ).run()
             log.info("Sync terminée : %s", sync_result.sync_status)
         finally:

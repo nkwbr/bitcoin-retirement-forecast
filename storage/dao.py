@@ -17,7 +17,7 @@ from datetime import date
 from pydantic import ValidationError
 
 from config.params import FlowParams
-from domain.models import MonthlyClose
+from domain.models import DailyClose, MonthlyClose
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +39,24 @@ DEFAULT_PARAMS: dict = {
 def _row_to_monthly_close(row: sqlite3.Row) -> MonthlyClose:
     year, month = (int(part) for part in row["month"].split("-"))
     return MonthlyClose(month=date(year, month, 1), price=row["price"], origin=row["origin"])
+
+
+class DailyCloseDAO:
+    """Daily closes used to measure crash depths: published extremes + synced days."""
+
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self._conn = conn
+
+    def add_missing(self, closes: dict[str, float]) -> None:
+        """Store the days not known yet; a stored day is never overwritten by a sync."""
+        with self._conn:
+            self._conn.executemany(
+                "INSERT OR IGNORE INTO daily_close (day, price) VALUES (?, ?)", closes.items()
+            )
+
+    def get_daily_closes(self) -> list[DailyClose]:
+        rows = self._conn.execute("SELECT day, price FROM daily_close ORDER BY day").fetchall()
+        return [DailyClose(date.fromisoformat(row["day"]), row["price"]) for row in rows]
 
 
 class MonthlyCloseDAO:

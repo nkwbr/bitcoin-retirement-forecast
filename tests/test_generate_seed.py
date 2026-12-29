@@ -93,7 +93,9 @@ def test_close_is_the_last_calendar_day_and_current_month_is_excluded(run):
     assert out.read_bytes() == (
         b"month,price\r\n2010-07,14\r\n2010-08,0.123456789\r\n2010-09,75\r\n"
     )
-    assert list(out.parent.iterdir()) == [out]
+    extremes = out.with_name(generate_seed.EXTREMES_NAME)
+    assert set(out.parent.iterdir()) == {out, extremes}
+    assert extremes.read_text().splitlines()[0] == "day,price"
 
 
 def test_request_is_keyless_with_expected_params_and_timeout(run):
@@ -232,3 +234,14 @@ def test_versioned_seed_holds_the_corrected_may_2026_close():
 
     assert min(closes) == "2010-07"
     assert closes["2026-05"] == "73599.56074"
+
+
+def test_cycle_extremes_keep_the_deepest_fall_and_the_running_peak():
+    daily = {
+        "2017-01-01": "50", "2017-12-16": "100", "2018-12-15": "20", "2020-12-31": "150",
+        "2025-01-01": "90", "2025-10-06": "120", "2026-02-05": "60", "2027-01-01": "130",
+    }
+    assert generate_seed.derive_cycle_extremes(daily) == {
+        "2017-12-16": 100.0, "2018-12-15": 20.0,
+        "2025-10-06": 120.0, "2026-02-05": 60.0, "2027-01-01": 130.0,
+    }

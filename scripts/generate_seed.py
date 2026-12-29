@@ -1,8 +1,9 @@
-"""Generate data/seed_monthly_closes.csv from the Coin Metrics Community API.
+"""Generate data/seed_monthly_closes.csv and data/seed_cycle_extremes.csv from the Coin Metrics Community API.
 
 Monthly close = ``PriceUSD`` dated the last calendar day (UTC) of a CLOSED
-month. Every check runs before the output file is touched: on any failure the
-script exits with a non-zero code and leaves an existing CSV untouched.
+month. Cycle extremes = peak and trough of the deepest fall of each 4-year window,
+plus the highest close of the running window. Every check runs before the output file is touched: on any failure the
+script exits with a non-zero code and leaves the existing monthly CSV untouched.
 
 Source: Coin Metrics Community Data (keyless, CC BY-NC 4.0).
 Usage: python scripts/generate_seed.py [output_path]
@@ -23,6 +24,8 @@ import requests
 
 API_URL = "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics"
 OUT = "data/seed_monthly_closes.csv"
+EXTREMES_NAME = "seed_cycle_extremes.csv"   # written next to the monthly seed
+CYCLE_START_REF, CYCLE_YEARS = 2009, 4      # windows 2009-2012, 2013-2016, ...
 
 TIMEOUT = (5, 30)  # (connect, read) — requests has no default timeout
 PAGE_SIZE = 10_000
@@ -131,7 +134,30 @@ def find_missing_days(daily: dict[str, str | None], last_day: str) -> list[str]:
     return missing
 
 
-def write_csv(closes: dict[str, float], out_path: Path | str) -> None:
+def derive_cycle_extremes(daily: dict[str, str | None]) -> dict[str, float]:
+    """Return the ``{'YYYY-MM-DD': close}`` needed to measure each window's deepest fall."""
+    windows: dict[int, list[tuple[str, float]]] = {}
+    for day in sorted(day for day, raw in daily.items() if raw is not None):
+        index = (int(day[:4]) - CYCLE_START_REF) // CYCLE_YEARS
+        windows.setdefault(index, []).append((day, _parse_price(day, daily[day])))
+
+    extremes: dict[str, float] = {}
+    for index, series in windows.items():
+        peak = series[0]
+        worst, pair = 0.0, (peak, peak)
+        for point in series:
+            if point[1] > peak[1]:
+                peak = point
+            fall = 1 - point[1] / peak[1]
+            if fall > worst:
+                worst, pair = fall, (peak, point)
+        extremes.update(pair)
+        if index == max(windows):
+            extremes[peak[0]] = peak[1]   # a later low must be measured from this peak
+    return dict(sorted(extremes.items()))
+
+
+def write_csv(closes: dict[str, float], out_path: Path | str, key: str = "month") -> None:
     """Write the CSV atomically: temporary file in the same folder, then replace."""
     out_path = Path(out_path)
     fd, tmp_name = tempfile.mkstemp(
@@ -140,7 +166,7 @@ def write_csv(closes: dict[str, float], out_path: Path | str) -> None:
     try:
         with os.fdopen(fd, "w", newline="") as f:
             writer = csv.writer(f)
-            writer.writerow(["month", "price"])
+            writer.writerow([key, "price"])
             for month, price in closes.items():
                 writer.writerow([month, f"{price:.10g}"])
         # mkstemp creates the file as 0600: keep the mode a plain open() would give.
@@ -172,6 +198,9 @@ def main(out_path: Path | str = OUT, now: datetime | None = None) -> int:
                 f"{', '.join(missing_days)}",
                 file=sys.stderr,
             )
+        extremes = derive_cycle_extremes(daily)
+        # Extremes first: if this fails, the monthly seed is still untouched.
+        write_csv(extremes, Path(out_path).with_name(EXTREMES_NAME), key="day")
         write_csv(closes, out_path)
     except (SeedError, OSError) as exc:
         print(f"ERROR: {exc} - CSV not written", file=sys.stderr)
