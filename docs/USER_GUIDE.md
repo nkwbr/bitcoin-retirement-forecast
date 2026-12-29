@@ -50,7 +50,7 @@ The header shows the app title and two controls on the right:
 
 All five start from the same point, the average of the last 12 monthly closes, so every curve moves when a new close comes in. The choice is remembered by your browser. The value of gold is a December 2026 snapshot stored in the code. The 10% cap and gold's 3% growth are assumptions, not forecasts.
 
-**Crash every 4 years** — a checkbox next to the projection menu, usable with any projection. Every 4 years (2030, 2034, ...) the price falls, then climbs back to the projection over 3 years. It never rises above the projection. The depth of each fall is extrapolated from the past cycles measured between real daily-close peaks and troughs, which have become less deep each time. The current cycle is shown but only counts once it is over. With just four completed cycles, this is an order of magnitude, not a forecast. A year with a crash shows a low price for that whole year, including in the table. It makes selling more painful, but purchases made during a crash are cheaper: if you are still accumulating, the result can improve. The **Crash depth** chart shows the past crashes, the current cycle and the extrapolated ones, whether or not the option is on.
+**Crash every 4 years** — a checkbox next to the projection menu, usable with any projection. Every 4 years (2030, 2034, ...) the price falls, then climbs back to the projection over 3 years. It never rises above the projection. The depth of each fall is extrapolated from the past cycles measured between real daily-close peaks and troughs, which have become less deep each time. The current cycle is shown but only counts once it is over. With just four completed cycles, this is an order of magnitude, not a forecast. A year with a crash shows a low price for that whole year, including in the table. It makes selling more painful, but purchases made during a crash are cheaper: if you are still accumulating, the result can improve. The **Crash depth** chart shows the past crashes, the current cycle and the extrapolated ones. It only appears when the option is on.
 
 ## 4. KPI cards
 
@@ -97,7 +97,7 @@ the power law.
 
 ## 6. Charts
 
-Five charts visualize the projection in detail:
+Four charts visualize the projection in detail, plus a fifth when the crash option is on:
 
 - **BTC Price — Nominal & Real** — the projected Bitcoin price over time,
   shown both in nominal terms and deflated to a fixed reference year's

@@ -227,7 +227,7 @@ footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
 </div>
 
 <div class="card" id="crashCard" style="margin-bottom:2rem">
-  <h3>Crash depth <span id="crash-chart-note">—</span></h3>
+  <h3>Crash depth <span>PER 4-YEAR CYCLE</span></h3>
   <div class="chart-legend">
     <div class="leg-item"><div class="leg-dot" style="background:#E05252"></div>Past cycles (daily closes)</div>
     <div class="leg-item"><div class="leg-dot" style="background:#E8943A"></div>Current cycle, so far</div>
@@ -350,8 +350,7 @@ function toggleCrash(on){
 
 function renderCrash(outlook, applied){
   document.getElementById('crashToggle').checked=applied;
-  document.getElementById('crashCard').style.display=outlook?'':'none';
-  document.getElementById('crash-chart-note').textContent='PER 4-YEAR CYCLE · '+(applied?'APPLIED TO THE PROJECTION':'NOT APPLIED TO THE PROJECTION');
+  document.getElementById('crashCard').style.display=outlook&&applied?'':'none';
   const pct=d=>'−'+Math.round(d*100)+'%';
   let text='';
   if(outlook && applied){
@@ -476,7 +475,7 @@ function buildDashboard(data){
   document.getElementById('p-port').textContent=fmt$(data.params.current_portfolio);
 
   buildCharts(hist,proj,data.params);
-  if(data.crash_outlook) buildCrashChart(data.crash_outlook);
+  if(data.crash_outlook && data.params.crash_cycles) buildCrashChart(data.crash_outlook);
   buildTable(hist,proj,data.params);
 
   document.getElementById('foot-date').textContent='Updated '+new Date().toLocaleDateString('en-US');

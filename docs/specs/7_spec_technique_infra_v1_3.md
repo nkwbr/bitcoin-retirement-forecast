@@ -4,7 +4,7 @@
 **Bloc :** Spec technique 7 — Infrastructure & transverse (stack, persistance, synchronisation, couche HTTP, packaging)
 **Version :** v1.3
 **Date :** 29 décembre 2026
-**Documents parents :** Cadrage v3.0 ; Spec Synchronisation v1.3 ; Plan de tests v1.1 ; Spec Flux v1.1, Agrégation v1.3, Moteur de prix v1.1, Projections et krachs v1.0 (modules métier hébergés, détaillés en **Spec technique 8**)
+**Documents parents :** Cadrage v3.0 ; Spec Synchronisation v1.3 ; Plan de tests v1.2 ; Spec Flux v1.1, Agrégation v1.3, Moteur de prix v1.1, Projections et krachs v1.1 (modules métier hébergés, détaillés en **Spec technique 8**)
 **Couture :** la **Spec technique 8** (moteur de calcul) définit le pipeline métier et le **schéma du DTO d'export** ; la présente spec en assure le **transport** (endpoint HTTP) et l'**hébergement** (serveur, base, packaging).
 **Convention de langue :** identifiants, noms de champs, routes, codes de statut et logs en **anglais** ; prose en **français**.
 **Statut :** 🔶 En rédaction — validation de niko attendue
@@ -26,7 +26,7 @@
 | Clé (optionnelle) | variable d'environnement | — | `COINGECKO_API_KEY`, **non requise** : l'app tourne keyless. Le fichier `.env` n'est pas lu (`python-dotenv` est installé mais inutilisé) |
 | Base persistante | **SQLite** via `sqlite3` (stdlib) | — | Fichier unique, zéro-config, zéro dépendance ; volume minuscule (~744 clôtures mensuelles max, plus ~365 clôtures quotidiennes par an) |
 | Front | HTML/JS statique + **Chart.js** | 4.4.1, livré dans `web/static/` | Réutilisation de `btc_dashboard.html`, **repointé** sur un endpoint JSON (au lieu de SheetJS/ODS). Aucun script distant : le dashboard fonctionne hors ligne. Seules les polices viennent de Google ; sans réseau, le navigateur prend celles du système |
-| Tests | **pytest** | — | Voir Plan de tests v1.1 |
+| Tests | **pytest** | — | Voir Plan de tests v1.2 |
 | Packaging | dépôt GitHub, **licence MIT** | — | Open source ; **attribution CoinGecko obligatoire** (plan gratuit, **vérifié**) |
 
 > **Pas d'ORM.** Le schéma est petit et figé ; SQL paramétré derrière une fine couche d'accès (DAO) suffit et évite une dépendance lourde.
@@ -258,7 +258,7 @@ Le mode dégradé applique **quand même** l'interpolation (étape 2) sur les tr
 
 ## 8. Tests unitaires cibles
 
-Critères complets en **Plan de tests v1.1** (TF4 Synchro §3.2, §4 ; intégration TF5). Cibles prioritaires côté infra :
+Critères complets en **Plan de tests v1.2** (TF4 Synchro §3.2, §4 ; intégration TF5). Cibles prioritaires côté infra :
 
 | Cas | Input | Output attendu |
 |---|---|---|
