@@ -27,6 +27,10 @@ projected trajectory can be read side by side.
 
 - Bear price model: power-law decay with sigmoid convergence to a long-term
   ARR plateau
+- Three alternative projections, selectable in the dashboard: share of gold's
+  value, VanEck's bear case and real stagnation, plus the average of all four
+- Optional crash every 4 years on any projection, with depths extrapolated from
+  the stored price history, and a chart of past and extrapolated crash depths
 - MM4 anchor: projection seeded from a 4-year moving average of historical
   annual returns
 - Monthly BTC/USD price sync via the CoinGecko public API (keyless)
@@ -153,6 +157,9 @@ Attribution: Coin Metrics Community Data
   annual returns.
 - The annual rate of return converges, via a sigmoid, to a 3% plateau by
   2055.
+- The alternative projections start from the same anchor price (12-month average
+  of monthly closes). Their constants, including a dated gold value, live in
+  `domain/constants.py`.
 
 ---
 

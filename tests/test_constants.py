@@ -22,7 +22,7 @@ def test_power_law_time_origin():
 
 
 def test_bear_discount():
-    assert BearConstants().BEAR_DISCOUNT == 0.60
+    assert BearConstants().BEAR_DISCOUNT == 0.30
 
 
 def test_blend_window_years():

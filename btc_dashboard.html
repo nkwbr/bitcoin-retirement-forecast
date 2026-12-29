@@ -80,6 +80,18 @@ input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 input[type=number]{-moz-appearance:textfield}
 
+/* PROJECTION SELECTOR */
+.proj-bar{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:2rem}
+.proj-bar label{font-size:.6rem;letter-spacing:2px;text-transform:uppercase;color:var(--gold-dim)}
+.proj-bar select{background:var(--bg2);border:1px solid var(--grey2);color:var(--gold-pale);border-radius:4px;padding:.5rem .75rem;font-family:'DM Sans',sans-serif;font-size:.85rem;cursor:pointer}
+.proj-bar select:hover,.proj-bar select:focus{border-color:var(--gold-dim)}
+.proj-bar span{font-size:.75rem;color:var(--grey)}
+.proj-bar .crash-toggle{display:flex;align-items:center;gap:.5rem;font-size:.8rem;letter-spacing:0;text-transform:none;color:var(--white);cursor:pointer;margin-left:1rem}
+.proj-bar .crash-toggle input{accent-color:var(--red);cursor:pointer}
+#crashSummary{flex-basis:100%;color:var(--red)}
+#crashSummary:empty{display:none}
+.pl-only.off{display:none}
+
 /* CHARTS */
 .charts-main{display:grid;grid-template-columns:3fr 2fr;gap:1.5rem;margin-bottom:1.5rem}
 .chart-row{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem}
@@ -136,7 +148,7 @@ footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
     <div class="btc-circle">₿</div>
     <div class="hdr-title">
       <h1>Retirement Forecast</h1>
-      <p>Bear Scenario · Power Law · MM4 Dynamic · Sigmoid</p>
+      <p>Bear Scenario · <span id="hdr-projection">—</span></p>
     </div>
   </div>
   <div class="hdr-right">
@@ -145,9 +157,17 @@ footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
   </div>
 </header>
 
+<div class="proj-bar">
+  <label for="projectionSelect">Projection</label>
+  <select id="projectionSelect" onchange="selectProjection(this.value)"></select>
+  <span id="projectionSummary"></span>
+  <label class="crash-toggle"><input type="checkbox" id="crashToggle" onchange="toggleCrash(this.checked)"> Crash every 4 years</label>
+  <span id="crashSummary"></span>
+</div>
+
 <div class="kpi-grid">
-  <div class="kpi gold"><label>Theoretical ARR <span id="lbl-arr-year">2026</span></label><div class="v gold" id="k-arr">—</div><small>Bear · PL −40%</small></div>
-  <div class="kpi amber"><label>MM anchor</label><div class="v amber" id="k-mm4">—</div><small>4-yr moving average</small></div>
+  <div class="kpi gold"><label>Theoretical ARR <span id="lbl-arr-year">2026</span></label><div class="v gold" id="k-arr">—</div><small id="k-arr-note">Bear · PL −70%</small></div>
+  <div class="kpi amber"><label>MM anchor</label><div class="v amber" id="k-mm4">—</div><small id="k-mm4-note">4-yr moving average</small></div>
   <div class="kpi"><label>Last Monthly Close</label><div class="v white" id="k-prix">—</div><small id="lbl-prix-year">Nominal reference</small></div>
   <div class="kpi green"><label>Current stack</label><div class="v green" id="k-stack">—</div><small>BTC in portfolio</small></div>
   <div class="kpi" id="kpi-runway"><label>Estimated runway</label><div class="v white" id="k-runway">—</div><small>Until depletion</small></div>
@@ -160,9 +180,9 @@ footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
   <div class="param-item"><label>Monthly expenses</label><span id="p-spend">—</span></div>
   <div class="param-item"><label>Inflation</label><span id="p-inf">—</span></div>
   <div class="param-item"><label>Lifestyle growth</label><span id="p-life">—</span></div>
-  <div class="param-sep"></div>
-  <div class="param-item"><label>ARR Plateau</label><span id="p-plat">—</span></div>
-  <div class="param-item"><label>Plateau year</label><span id="p-plat-yr">—</span></div>
+  <div class="param-sep pl-only"></div>
+  <div class="param-item pl-only"><label>ARR Plateau</label><span id="p-plat">—</span></div>
+  <div class="param-item pl-only"><label>Plateau year</label><span id="p-plat-yr">—</span></div>
   <div class="param-sep"></div>
   <div class="param-item"><label>Current portfolio</label><span id="p-port">—</span></div>
 </div>
@@ -172,7 +192,7 @@ footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
     <h3>BTC Price <span>NOMINAL & REAL (LOG)</span></h3>
     <div class="chart-legend">
       <div class="leg-item"><div class="leg-dot" style="background:#C9A84C"></div>Nominal</div>
-      <div class="leg-item"><div class="leg-dash" style="border-color:#555"></div>Real (2025 base)</div>
+      <div class="leg-item"><div class="leg-dash" style="border-color:#555"></div>Real (<span id="lbl-real-base">—</span> base)</div>
     </div>
     <div style="position:relative;height:300px"><canvas id="cPrice" role="img" aria-label="Bitcoin nominal and real price"></canvas></div>
   </div>
@@ -188,10 +208,10 @@ footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
 
 <div class="chart-row">
   <div class="card">
-    <h3>Theoretical ARR <span>BEAR DECLINE</span></h3>
+    <h3>Theoretical ARR <span id="arr-chart-note">BEAR DECLINE</span></h3>
     <div class="chart-legend">
       <div class="leg-item"><div class="leg-dot" style="background:#E8943A"></div>Theo. ARR</div>
-      <div class="leg-item"><div class="leg-dash" style="border-color:#7A6228"></div>Plateau</div>
+      <div class="leg-item pl-only"><div class="leg-dash" style="border-color:#7A6228"></div>Plateau</div>
     </div>
     <div style="position:relative;height:220px"><canvas id="cArr" role="img" aria-label="Theoretical ARR"></canvas></div>
   </div>
@@ -205,9 +225,19 @@ footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
   </div>
 </div>
 
+<div class="card" id="crashCard" style="margin-bottom:2rem">
+  <h3>Crash depth <span id="crash-chart-note">—</span></h3>
+  <div class="chart-legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#E05252"></div>Past cycles (monthly closes)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#E8943A"></div>Current cycle, so far</div>
+    <div class="leg-item"><div class="leg-dash" style="border-color:#E05252"></div>Future cycles (extrapolated)</div>
+  </div>
+  <div style="position:relative;height:240px"><canvas id="cCrash" role="img" aria-label="Depth of past crashes and extrapolated future crashes"></canvas></div>
+</div>
+
 <div class="table-card">
   <div class="table-hdr">
-    <h3>Full data 2009 — 2072</h3>
+    <h3>Full data <span id="lbl-data-range">—</span></h3>
     <div class="table-filter">
       <button class="filter-btn active" onclick="filterTable('all',this)">All</button>
       <button class="filter-btn" onclick="filterTable('hist',this)">Historical</button>
@@ -228,7 +258,7 @@ footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
 </div>
 
 <footer>
-  <span>Bear Scenario · Power Law 5.7675 · MM4 Dynamic · Sigmoid plateau · <a href="/user-guide">User Guide</a></span>
+  <span>Bear Scenario · <span id="foot-projection">—</span> · <a href="/user-guide">User Guide</a></span>
   <span id="foot-date"></span>
 </footer>
 </div>
@@ -282,6 +312,74 @@ footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
 let charts={}, allRows=[];
 let currentAnchorYear = null;
 
+// Selected projection — remembered per browser, power law by default.
+const PROJECTION_KEY = 'btcForecast.projection';
+const DEFAULT_PROJECTION = 'power_law';
+let forecastRequest = 0;
+let currentProjection = (() => {
+  try { return localStorage.getItem(PROJECTION_KEY) || DEFAULT_PROJECTION; }
+  catch (e) { return DEFAULT_PROJECTION; }
+})();
+
+function rememberProjection(id){
+  currentProjection = id;
+  try { localStorage.setItem(PROJECTION_KEY, id); } catch (e) { /* storage disabled */ }
+}
+
+function selectProjection(id){
+  rememberProjection(id);
+  fetchForecast(true);   // keep the dashboard on screen while switching
+}
+
+// 4-year crash cycles — optional, on top of any projection, remembered too.
+const CRASH_KEY = 'btcForecast.crash';
+let crashEnabled = (() => {
+  try { return localStorage.getItem(CRASH_KEY) === '1'; } catch (e) { return false; }
+})();
+
+function rememberCrash(on){
+  crashEnabled = on;
+  try { localStorage.setItem(CRASH_KEY, on ? '1' : '0'); } catch (e) { /* storage disabled */ }
+}
+
+function toggleCrash(on){
+  rememberCrash(on);
+  fetchForecast(true);
+}
+
+function renderCrash(outlook, applied){
+  document.getElementById('crashToggle').checked=applied;
+  document.getElementById('crashCard').style.display=outlook?'':'none';
+  document.getElementById('crash-chart-note').textContent='PER 4-YEAR CYCLE · '+(applied?'APPLIED TO THE PROJECTION':'NOT APPLIED TO THE PROJECTION');
+  const pct=d=>'−'+Math.round(d*100)+'%';
+  let text='';
+  if(outlook && applied){
+    const past=outlook.history.filter(h=>h.complete).map(h=>pct(h.drawdown)).join(', ');
+    const latest=outlook.history[outlook.history.length-1];
+    const running=latest&&!latest.complete?latest:null;
+    const next=outlook.projected.slice(0,3).map(c=>pct(c.drawdown)+' in '+c.year).join(', ');
+    const last=outlook.projected[outlook.projected.length-1];
+    text='Past cycles (monthly closes): '+past
+      +(running?' · Current: '+pct(running.drawdown)+' so far':'')
+      +(next?' · Extrapolated: '+next+(outlook.projected.length>3?' … '+pct(last.drawdown)+' in '+last.year:''):'');
+  }
+  document.getElementById('crashSummary').textContent=text;
+}
+
+function renderProjection(list, id){
+  const select=document.getElementById('projectionSelect');
+  select.replaceChildren(...list.map(p=>new Option(p.label, p.id, false, p.id===id)));
+  const info=list.find(p=>p.id===id);
+  const isPowerLaw=id===DEFAULT_PROJECTION;
+  document.getElementById('projectionSummary').textContent=info.summary;
+  document.getElementById('hdr-projection').textContent=info.label;
+  document.getElementById('foot-projection').textContent=info.label+' · '+info.summary;
+  document.getElementById('k-arr-note').textContent=isPowerLaw?'Bear · PL −70%':info.label;
+  document.getElementById('k-mm4-note').textContent=isPowerLaw?'4-yr moving average':id==='average'?'Used by the power law part':'Not used by this projection';
+  document.getElementById('arr-chart-note').textContent=isPowerLaw?'BEAR DECLINE':info.label.toUpperCase();
+  document.querySelectorAll('.pl-only').forEach(el=>el.classList.toggle('off',!isPowerLaw));
+}
+
 function num(v){if(v==null||v===''||v==='nan') return null; const n=Number(v); return isNaN(n)?null:n;}
 function fmt$(v){return v!=null?'$'+Math.round(v).toLocaleString('en-US'):'—'}
 function fmtp(v){return v!=null?(v*100).toFixed(2)+'%':'—'}
@@ -304,15 +402,23 @@ function showError(msg){
   showScreen('errorScreen');
 }
 
-function fetchForecast(){
-  showScreen('loadingScreen');
-  fetch('/api/forecast')
+function fetchForecast(quiet=false){
+  if(!quiet) showScreen('loadingScreen');
+  const request=++forecastRequest;   // a late answer never replaces a newer choice
+  fetch('/api/forecast?projection='+encodeURIComponent(currentProjection)+(crashEnabled?'&crash=1':''))
     .then(r=>r.json())
     .then(data=>{
+      if(request!==forecastRequest) return;
+      if(data.error==='UNKNOWN_PROJECTION' && currentProjection!==DEFAULT_PROJECTION){
+        rememberProjection(DEFAULT_PROJECTION); fetchForecast(quiet); return;
+      }
+      if(data.error==='INSUFFICIENT_CRASH_HISTORY' && crashEnabled){
+        rememberCrash(false); fetchForecast(quiet); return;
+      }
       if(data.error){ showError(data.message||data.error); return; }
       buildDashboard(data);
     })
-    .catch(err=>showError('Network error: '+err));
+    .catch(err=>{ if(request===forecastRequest) showError('Network error: '+err); });
 }
 
 function buildDashboard(data){
@@ -330,8 +436,13 @@ function buildDashboard(data){
   const runway=!isFinite(runVal)?'∞':runVal+' yr';
   const rc=!isFinite(runVal)?'green':runVal<10?'amber':'red';
 
+  renderProjection(data.projections, data.params.projection);
+  renderCrash(data.crash_outlook, data.params.crash_cycles);
+
   // KPI labels — dynamic years (anchor / projection start)
   document.getElementById('lbl-arr-year').textContent=data.params.current_year??'—';
+  document.getElementById('lbl-data-range').textContent=data.series[0].year+' — '+data.series[data.series.length-1].year;
+  document.getElementById('lbl-real-base').textContent=data.params.anchor_year??'—';
   document.getElementById('lbl-prix-year').textContent=data.params.last_close_date??'—';
 
   // Sync badge — driven by /api/forecast params (reference_price_sync, last_sync_date_short)
@@ -364,6 +475,7 @@ function buildDashboard(data){
   document.getElementById('p-port').textContent=fmt$(data.params.current_portfolio);
 
   buildCharts(hist,proj,data.params);
+  if(data.crash_outlook) buildCrashChart(data.crash_outlook);
   buildTable(hist,proj,data.params);
 
   document.getElementById('foot-date').textContent='Updated '+new Date().toLocaleDateString('en-US');
@@ -402,8 +514,8 @@ function buildCharts(hist,proj,params){
   })();
   charts.price=new Chart(document.getElementById('cPrice'),{type:'line',
     data:{labels:allY,datasets:[
-      {label:'Nominal',data:allNom,borderColor:'#C9A84C',pointRadius:0,borderWidth:2,fill:false,tension:0.2},
-      {label:'Real',data:allReal,borderColor:'#555',pointRadius:0,borderWidth:1.5,fill:false,tension:0.2,borderDash:[5,4]},
+      {label:'Nominal',data:allNom,borderColor:'#C9A84C',pointRadius:0,borderWidth:2,fill:false,tension:params.crash_cycles?0:0.2},
+      {label:'Real',data:allReal,borderColor:'#555',pointRadius:0,borderWidth:1.5,fill:false,tension:params.crash_cycles?0:0.2,borderDash:[5,4]},
     ]},
     options:{...co,scales:{
       x:{ticks:{maxTicksLimit:12,color:'#555',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},
@@ -437,16 +549,19 @@ function buildCharts(hist,proj,params){
   });
 
   // ARR
+  const lineTension = params.crash_cycles ? 0 : 0.4;   // no curve overshoot around a crash
+  const showPlateau = params.projection===DEFAULT_PROJECTION;
+  const arrMin = Math.min(0, ...proj.filter(r=>r.arr_theo!=null).map(r=>r.arr_theo*100));
   const arrPeak = Math.max(...proj.filter(r=>r.arr_theo!=null).map(r=>r.arr_theo*100));
   const arrYMax = Math.ceil(arrPeak / 5) * 5 + 5;
   charts.arr=new Chart(document.getElementById('cArr'),{type:'line',
     data:{labels:projY,datasets:[
-      {label:'ARR',data:proj.map(r=>r.arr_theo!=null?+(r.arr_theo*100).toFixed(2):null),borderColor:'#E8943A',pointRadius:0,borderWidth:2,fill:true,backgroundColor:'rgba(232,148,58,.06)',tension:0.4},
-      {label:'Plateau',data:projY.map(()=>+(plateau*100).toFixed(1)),borderColor:'#7A6228',borderWidth:1,pointRadius:0,borderDash:[5,4],fill:false},
+      {label:'ARR',data:proj.map(r=>r.arr_theo!=null?+(r.arr_theo*100).toFixed(2):null),borderColor:'#E8943A',pointRadius:0,borderWidth:2,fill:true,backgroundColor:'rgba(232,148,58,.06)',tension:lineTension},
+      ...(!showPlateau?[]:[{label:'Plateau',data:projY.map(()=>+(plateau*100).toFixed(1)),borderColor:'#7A6228',borderWidth:1,pointRadius:0,borderDash:[5,4],fill:false}]),
     ]},
     options:{...co,scales:{
       x:{ticks:{maxTicksLimit:10,color:'#555',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},
-      y:{min:0,max:arrYMax,ticks:{color:'#555',font:{size:10},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,.04)'}}
+      y:{min:Math.floor(arrMin/5)*5,max:arrYMax,ticks:{color:'#555',font:{size:10},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,.04)'}}
     }}
   });
 
@@ -460,6 +575,40 @@ function buildCharts(hist,proj,params){
       x:{ticks:{maxTicksLimit:10,color:'#555',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},
       y:{ticks:{color:'#555',font:{size:10},callback:v=>v>=1e3?'$'+(v/1e3).toFixed(0)+'k':'$'+v},grid:{color:'rgba(255,255,255,.04)'}}
     }}
+  });
+}
+
+// Depth of each 4-year cycle: measured (solid), running (single point), extrapolated (dashed).
+function buildCrashChart(outlook){
+  const depth=d=>+(-d*100).toFixed(1);
+  const past=h=>({x:Number(h.trough.slice(0,4))+(Number(h.trough.slice(5))-1)/12,y:depth(h.drawdown),when:'Trough '+h.trough});
+  const done=outlook.history.filter(h=>h.complete).map(past);
+  const last=outlook.history[outlook.history.length-1];
+  const running=last&&!last.complete?[{...past(last),when:'Lowest close so far '+last.trough}]:[];
+  const future=outlook.projected.map(c=>({x:c.year,y:depth(c.drawdown),when:'Extrapolated '+c.year}));
+  const valueLabels={id:'valueLabels',afterDatasetsDraw(chart){
+    const ctx=chart.ctx;
+    ctx.save(); ctx.font='10px "DM Mono",monospace'; ctx.fillStyle='#888'; ctx.textAlign='center';
+    chart.data.datasets.forEach((ds,i)=>chart.getDatasetMeta(i).data.forEach((pt,j)=>
+      ctx.fillText('−'+Math.round(-ds.data[j].y)+'%',pt.x,pt.y+18)));
+    ctx.restore();
+  }};
+  const line={showLine:true,borderWidth:2,pointRadius:4,pointHoverRadius:6,tension:0,fill:false,borderColor:'#E05252'};
+  charts.crash=new Chart(document.getElementById('cCrash'),{type:'scatter',plugins:[valueLabels],
+    data:{datasets:[
+      {...line,label:'Past',data:done,pointBackgroundColor:'#E05252'},
+      {...line,label:'Current',data:running,borderColor:'#E8943A',pointBackgroundColor:'#E8943A'},
+      {...line,label:'Future',data:future,borderDash:[5,4],pointBackgroundColor:'#0E0E0E'},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,layout:{padding:{right:16}},
+      plugins:{legend:{display:false},tooltip:{displayColors:false,
+        backgroundColor:'rgba(14,14,14,.95)',borderColor:'#333',borderWidth:1,bodyColor:'#C9A84C',
+        bodyFont:{family:'DM Mono',size:11},
+        callbacks:{label:c=>c.raw.when+' : −'+(-c.raw.y).toFixed(1)+'%'}}},
+      scales:{
+        x:{type:'linear',min:2010,max:2072,ticks:{stepSize:4,color:'#555',font:{size:10},callback:v=>String(v)},grid:{color:'rgba(255,255,255,.04)'}},
+        y:{min:-100,max:0,ticks:{stepSize:25,color:'#555',font:{size:10},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,.04)'}}
+      }}
   });
 }
 
@@ -499,12 +648,19 @@ function buildTable(hist,proj,params){
       <td class="${pos?'':'neg'}">${fmt$(r.portfolio)}</td>`;
     tbody.appendChild(tr); allRows.push(tr);
   });
+  applyTableFilter();
 }
 
+let tableFilter='all';
 function filterTable(type,btn){
+  tableFilter=type;
   document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  allRows.forEach(tr=>tr.style.display=(type==='all'||tr.dataset.type===type)?'':'none');
+  applyTableFilter();
+}
+
+function applyTableFilter(){
+  allRows.forEach(tr=>tr.style.display=(tableFilter==='all'||tr.dataset.type===tableFilter)?'':'none');
 }
 
 // % <-> decimal conversions (inflation, spending_growth, dca_growth)

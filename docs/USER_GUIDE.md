@@ -40,6 +40,17 @@ The header shows the app title and two controls on the right:
   application logs.
 - **⚙ Parameters button** — opens the parameters modal, where you can review and
   edit your simulation inputs (see section 8).
+- **Projection menu** — just below the header, switches the whole dashboard between
+  five price projections:
+  - **Power law (bear)** — the default: 30% of the historical power law's growth, easing to 3% per year by 2055.
+  - **Gold share (bear)** — Bitcoin's share of gold's market value grows along an S-curve towards a 10% cap (95% of it reached in 2050), with gold itself growing 3% per year. If Bitcoin is already near or above the cap, its share stays constant.
+  - **VanEck bear** — a constant 2% per year, the growth rate of VanEck's published bear case (January 2026).
+  - **Real stagnation** — the price only follows the inflation rate set in your parameters, so its purchasing power never changes.
+  - **Average of all projections** — the geometric mean of the four others, year by year. This kind of mean keeps the highest curve from dominating.
+
+All five start from the same point, the average of the last 12 monthly closes, so every curve moves when a new close comes in. The choice is remembered by your browser. The value of gold is a December 2026 snapshot stored in the code. The 10% cap and gold's 3% growth are assumptions, not forecasts.
+
+**Crash every 4 years** — a checkbox next to the projection menu, usable with any projection. Every 4 years (2030, 2034, ...) the price falls, then climbs back to the projection over 3 years. It never rises above the projection. The depth of each fall is extrapolated from the past cycles measured on the stored monthly closes, which have become less deep each time. The current cycle is shown but only counts once it is over. With just four completed cycles, this is an order of magnitude, not a forecast. A year with a crash shows a low price for that whole year, including in the table. It makes selling more painful, but purchases made during a crash are cheaper: if you are still accumulating, the result can improve. The **Crash depth** chart shows the past crashes, the current cycle and the extrapolated ones, whether or not the option is on.
 
 ## 4. KPI cards
 
@@ -47,10 +58,11 @@ A row of summary cards sits at the top of the dashboard:
 
 - **Theoretical ARR** — the theoretical annual rate of return the model
   projects for the upcoming year (the KPI label includes the year, e.g.
-  "Theoretical ARR 2027"), under the Bear scenario's power-law decay.
+  "Theoretical ARR 2027"), under the
+  selected projection.
 - **MM anchor** — the multi-year moving average of annual returns used to anchor
   the projection's starting point (the bridge between observed history and the
-  projected curve).
+  projected curve). Only the power law uses it, and the average through it.
 - **Last Monthly Close** — the most recent monthly BTC/USD closing price on file,
   with the corresponding month shown underneath. This is the reference price used
   to value your current holdings.
@@ -74,7 +86,8 @@ currently active: the current year, monthly spending, inflation rate,
 lifestyle growth rate, the ARR plateau level and the year it is reached, and
 the current portfolio value (stack valued at the last monthly close). It
 gives you an at-a-glance summary of what the dashboard below is based on,
-without opening the parameters modal.
+without opening the parameters modal. The two plateau figures only appear with
+the power law.
 
 > **Note:** "Projection start" displays `anchor_year + 1` — the first
 > year for which a projected price is computed. For example, if the
@@ -84,7 +97,7 @@ without opening the parameters modal.
 
 ## 6. Charts
 
-Four charts visualize the projection in detail:
+Five charts visualize the projection in detail:
 
 - **BTC Price — Nominal & Real** — the projected Bitcoin price over time,
   shown both in nominal terms and deflated to a fixed reference year's
@@ -92,9 +105,12 @@ Four charts visualize the projection in detail:
 - **BTC Stack & Portfolio** — how your Bitcoin stack (in BTC) and its dollar
   value (the portfolio) evolve year by year as contributions and withdrawals
   are applied.
+- **Crash depth** — the measured depth of past 4-year cycles, the current cycle
+  so far, and the extrapolated future ones.
 - **Theoretical ARR — Bear Decline** — the projected annual rate of return
   declining over time toward its long-term plateau, illustrating the Bear
-  scenario's "maturing asset" assumption.
+  scenario's "maturing asset" assumption. With another projection, the chart shows
+  that projection's yearly growth, without the plateau line.
 - **Cost of living — Inflation vs Lifestyle** — the projected cost of living,
   comparing a pure-inflation trajectory against one that also compounds an
   optional spending-growth ("lifestyle creep") rate.
@@ -116,7 +132,7 @@ Four charts visualize the projection in detail:
 > above inflation, the real price keeps climbing — more slowly than the
 > nominal price, but still climbing, because Bitcoin's modeled growth
 > keeps outpacing currency debasement. Once the projected ARR drops below
-> inflation — which happens around 2042 under a 7% inflation assumption,
+> inflation — which happens around 2034 under a 7% inflation assumption,
 > as ARR continues converging toward its 3% long-term plateau — the real
 > price starts declining even while the nominal price keeps rising. This
 > is expected Bear behavior: it means Bitcoin's modeled growth no longer

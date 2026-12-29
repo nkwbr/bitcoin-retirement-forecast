@@ -10,6 +10,11 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 
+# Beyond these bounds the 2072 projection underflows or overflows a double.
+RATE_MIN = -0.9999
+RATE_MAX = 10.0
+
+
 class FlowParams(BaseModel):
     """User-supplied Flux parameters, validated at the entry boundary (ST8 §4.1).
 
@@ -28,16 +33,16 @@ class FlowParams(BaseModel):
     spending_growth_rate: float
     btc_spending_start_year: int
     monthly_dca: float = Field(default=0, ge=0)
-    dca_growth_rate: float = Field(default=0, ge=-1)
+    dca_growth_rate: float = Field(default=0, ge=-1, le=RATE_MAX)
     dca_end_year: int | None = None
 
     @field_validator("inflation_rate", "spending_growth_rate")
     @classmethod
     def _validate_rate_floor(cls, value: float, info: ValidationInfo) -> float:
-        if value <= -1.0:
+        if not RATE_MIN <= value <= RATE_MAX:
             raise ValueError(
-                f"RATE_OUT_OF_RANGE: {info.field_name}={value} must be greater "
-                f"than -100% (minimum -99.99%)"
+                f"RATE_OUT_OF_RANGE: {info.field_name}={value} must be between "
+                f"-99.99% and 1000%"
             )
         return value
 

@@ -21,9 +21,15 @@ from config.app_config import AppConfig
 from config.params import FlowParams
 from domain.aggregation import Aggregator
 from domain.constants import BEAR_CONSTANTS
-from domain.errors import InsufficientHistoryError
+from domain.crash_cycles import crash_outlook
+from domain.errors import (
+    InsufficientCrashHistoryError,
+    InsufficientHistoryError,
+    UnknownProjectionError,
+)
 from domain.models import ForecastExportDTO
 from domain.pipeline import ForecastPipeline
+from domain.projections import DEFAULT_PROJECTION, PROJECTIONS
 from storage.dao import AppMetaDAO, ForecastParamsDAO, MonthlyCloseDAO
 from storage.db import get_connection
 
@@ -95,7 +101,15 @@ def create_app(config: AppConfig | None = None) -> Flask:
 
     @app.get("/api/forecast")
     def get_forecast():
-        """Run the pipeline and return the serialised ``ForecastExportDTO`` (Spec 8)."""
+        """Run the pipeline and return the serialised ``ForecastExportDTO`` (Spec 8).
+
+        Optional query parameter ``projection``: id of the price projection to use
+        (default ``power_law``). The selectable list is served under ``projections``.
+        ``crash=1`` applies the 4-year crash cycles. ``crash_outlook`` (past and
+        extrapolated depths) is served either way, ``null`` if history is too short.
+        """
+        crash = request.args.get("crash") == "1"
+        projection = request.args.get("projection", DEFAULT_PROJECTION)
         conn = get_connection(db_path)
         try:
             closes = MonthlyCloseDAO(conn).get_monthly_closes()
@@ -115,8 +129,16 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 raw["reference_price"] = last_close.price
             flow_params = FlowParams.model_construct(**raw)
             try:
-                dto = ForecastPipeline().run(closes, flow_params)
+                dto = ForecastPipeline().run(closes, flow_params, projection, crash)
                 payload = dto_to_dict(dto)
+                payload["projections"] = [dataclasses.asdict(p) for p in PROJECTIONS]
+                # Served even when the option is off: the dashboard always charts it.
+                try:
+                    payload["crash_outlook"] = dataclasses.asdict(
+                        crash_outlook(closes, dto.params.anchor_year, BEAR_CONSTANTS.HORIZON)
+                    )
+                except InsufficientCrashHistoryError:
+                    payload["crash_outlook"] = None
                 # Last monthly close, exposed for the params-modal label only —
                 # NOT the engine's anchor_price (ST8 §3.1, never merge the two).
                 last_close_row = closes[-1]
@@ -131,6 +153,10 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     last_sync_date[:10] if last_sync_date is not None else None
                 )
                 return jsonify(payload)
+            except UnknownProjectionError as exc:
+                return jsonify({"error": exc.code, "message": str(exc)}), 400
+            except InsufficientCrashHistoryError as exc:
+                return jsonify({"error": exc.code, "message": str(exc)}), 503
             except InsufficientHistoryError as exc:
                 return jsonify({
                     "error": "INSUFFICIENT_HISTORY",
