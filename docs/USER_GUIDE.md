@@ -3,8 +3,8 @@
 ## 1. Overview
 
 Bitcoin Retirement Forecast is a local, single-user dashboard that projects whether
-a Bitcoin stack can fund a retirement over the long term, under a deliberately
-conservative ("Bear") price scenario. You enter your stack, spending, and optional
+a Bitcoin stack can fund a retirement over the long term, under a choice of deliberately
+conservative ("Bear") price scenarios. You enter your stack, spending, and optional
 recurring purchases, and the app projects the trajectory year by year — including
 the point, if any, where the stack would run out (the *runway*). It is an
 educational modeling tool, not a price prediction or financial advice.
@@ -106,7 +106,7 @@ Four charts visualize the projection in detail, plus a fifth when the crash opti
   value (the portfolio) evolve year by year as contributions and withdrawals
   are applied.
 - **Crash depth** — the measured depth of past 4-year cycles, the current cycle
-  so far, and the extrapolated future ones.
+  so far, and the extrapolated future ones. Only shown when the crash option is on.
 - **Theoretical ARR — Bear Decline** — the projected annual rate of return
   declining over time toward its long-term plateau, illustrating the Bear
   scenario's "maturing asset" assumption. With another projection, the chart shows
