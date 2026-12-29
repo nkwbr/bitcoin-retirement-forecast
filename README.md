@@ -29,8 +29,9 @@ projected trajectory can be read side by side.
   ARR plateau
 - Three alternative projections, selectable in the dashboard: share of gold's
   value, VanEck's bear case and real stagnation, plus the average of all four
-- Optional crash every 4 years on any projection, with depths extrapolated from
-  daily-close peaks and troughs of past cycles, and a chart of past and extrapolated crash depths
+- Optional crash every 4 years on any projection, with depths extrapolated from past
+  cycles (trough vs the 12-month average before it), projected lows kept above the previous
+  low, and a chart of past and extrapolated peak-to-trough depths
 - MM4 anchor: projection seeded from a 4-year moving average of historical
   annual returns
 - Monthly BTC/USD price sync via the CoinGecko public API (keyless)

@@ -227,7 +227,7 @@ footer a[href="/user-guide"]{color:var(--gold);font-size:.85rem}
 </div>
 
 <div class="card" id="crashCard" style="margin-bottom:2rem">
-  <h3>Crash depth <span>PER 4-YEAR CYCLE</span></h3>
+  <h3>Crash depth <span>PER 4-YEAR CYCLE · PEAK TO TROUGH</span></h3>
   <div class="chart-legend">
     <div class="leg-item"><div class="leg-dot" style="background:#E05252"></div>Past cycles (daily closes)</div>
     <div class="leg-item"><div class="leg-dot" style="background:#E8943A"></div>Current cycle, so far</div>
@@ -359,9 +359,14 @@ function renderCrash(outlook, applied){
     const running=latest&&!latest.complete?latest:null;
     const next=outlook.projected.slice(0,3).map(c=>pct(c.drawdown)+' in '+c.year).join(', ');
     const last=outlook.projected[outlook.projected.length-1];
-    text='Past cycles (daily closes): '+past
-      +(running?' · Current: '+pct(running.drawdown)+' so far':'')
-      +(next?' · Extrapolated: '+next+(outlook.projected.length>3?' … '+pct(last.drawdown)+' in '+last.year:''):'');
+    text='Peak to trough (daily closes): past '+past
+      +(running?' · current '+pct(running.drawdown)+' so far':'')
+      +(next?' · extrapolated '+next+(outlook.projected.length>3?' … '+pct(last.drawdown)+' in '+last.year:''):'');
+    // Smaller than peak to trough: a projection is a yearly average, not a peak.
+    const first=outlook.projected[0];
+    if(first) text+=' · Applied to the projection: up to '+pct(first.below_average)+' in '+first.year
+      +(outlook.projected.length>1?' … '+pct(last.below_average)+' in '+last.year:'')
+      +(outlook.floor!=null?', never below the previous low ('+fmt$(outlook.floor)+') unless the projection itself is lower':'');
   }
   document.getElementById('crashSummary').textContent=text;
 }

@@ -49,13 +49,13 @@ class UnknownProjectionError(DomainError):
 
 
 class InsufficientCrashHistoryError(DomainError):
-    """Fewer than two completed 4-year cycles: no drawdown trend can be fitted."""
+    """Fewer than two completed and measurable 4-year cycles: no drawdown trend can be fitted."""
 
     code = "INSUFFICIENT_CRASH_HISTORY"
 
     def __init__(self, completed_cycles: int) -> None:
         self.completed_cycles = completed_cycles
         super().__init__(
-            f"INSUFFICIENT_CRASH_HISTORY: {completed_cycles} completed cycles available, "
+            f"INSUFFICIENT_CRASH_HISTORY: {completed_cycles} usable completed cycles available, "
             f"2 required."
         )

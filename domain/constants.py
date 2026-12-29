@@ -84,7 +84,9 @@ PROJECTION_CONSTANTS: ProjectionConstants = ProjectionConstants()
 class CrashConstants:
     """Calendar of the optional crash cycles (``domain.crash_cycles``).
 
-    The depth of the crashes is NOT here: it is extrapolated from the stored daily closes. Adjustable per release only, never a user setting.
+    The depth of the crashes is NOT here: it is extrapolated from the stored
+    daily closes (and monthly closes for the 12-month average).
+    Adjustable per release only, never a user setting.
     """
 
     # Trough year of the current cycle (previous ones: 2014-15, 2018, 2022).
@@ -93,7 +95,7 @@ class CrashConstants:
     # Years from the trough back to the trend, i.e. at the next peak year.
     # Must stay below CYCLE_YEARS.
     CRASH_RECOVERY_YEARS: int = 3
-    # Safety bound on the extrapolated drawdown.
+    # Safety bound on both extrapolated depths.
     MAX_DRAWDOWN: float = 0.95
 
 

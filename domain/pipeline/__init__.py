@@ -55,8 +55,8 @@ class ForecastPipeline:
         agg = Aggregator().aggregate(closes)
         price = project(projection, agg, flow_params.inflation_rate, bear=self._c)
         if crash_cycles:
-            outlook = crash_outlook(daily_closes, agg.anchor_year, self._c.HORIZON)
-            price = apply_crashes(price, outlook.projected)
+            outlook = crash_outlook(daily_closes, closes, agg.anchor_year, self._c.HORIZON)
+            price = apply_crashes(price, outlook.projected, outlook.floor)
         flow = FlowEngine(self._c).run(
             FlowEngineInput(
                 anchor_year=agg.anchor_year,

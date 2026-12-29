@@ -50,7 +50,7 @@ The header shows the app title and two controls on the right:
 
 All five start from the same point, the average of the last 12 monthly closes, so every curve moves when a new close comes in. The choice is remembered by your browser. The value of gold is a December 2026 snapshot stored in the code. The 10% cap and gold's 3% growth are assumptions, not forecasts.
 
-**Crash every 4 years** — a checkbox next to the projection menu, usable with any projection. Every 4 years (2030, 2034, ...) the price falls, then climbs back to the projection over 3 years. It never rises above the projection. The depth of each fall is extrapolated from the past cycles measured between real daily-close peaks and troughs, which have become less deep each time. The current cycle is shown but only counts once it is over. With just four completed cycles, this is an order of magnitude, not a forecast. A year with a crash shows a low price for that whole year, including in the table. It makes selling more painful, but purchases made during a crash are cheaper: if you are still accumulating, the result can improve. The **Crash depth** chart shows the past crashes, the current cycle and the extrapolated ones. It only appears when the option is on.
+**Crash every 4 years** — a checkbox next to the projection menu, usable with any projection. Every 4 years (2030, 2034, ...) the price falls, then climbs back to the projection over 3 years. It never rises above the projection. The depth of each fall is extrapolated from the past cycles. Two measures are used. The chart shows the fall from peak to trough, on daily closes, which has become less deep each time. The projection is a yearly average, not a peak, so the fall applied to it is smaller: how far each past trough was below the average of the 12 months before it. A projected low also never goes below the previous low, as in every cycle so far (if the projection itself is lower, there is no crash). The current cycle is shown but only counts once it is over. With just four completed cycles, this is an order of magnitude, not a forecast. A year with a crash shows a low price for that whole year, including in the table. It makes selling more painful, but purchases made during a crash are cheaper: if you are still accumulating, the result can improve. The **Crash depth** chart shows the past crashes, the current cycle and the extrapolated ones. It only appears when the option is on.
 
 ## 4. KPI cards
 
@@ -105,7 +105,7 @@ Four charts visualize the projection in detail, plus a fifth when the crash opti
 - **BTC Stack & Portfolio** — how your Bitcoin stack (in BTC) and its dollar
   value (the portfolio) evolve year by year as contributions and withdrawals
   are applied.
-- **Crash depth** — the measured depth of past 4-year cycles, the current cycle
+- **Crash depth** — the peak-to-trough depth of past 4-year cycles, the current cycle
   so far, and the extrapolated future ones. Only shown when the crash option is on.
 - **Theoretical ARR — Bear Decline** — the projected annual rate of return
   declining over time toward its long-term plateau, illustrating the Bear

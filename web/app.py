@@ -135,10 +135,12 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 )
                 payload = dto_to_dict(dto)
                 payload["projections"] = [dataclasses.asdict(p) for p in PROJECTIONS]
-                # Served even when the option is off: the dashboard always charts it.
+                # Served even when the option is off: the outlook does not depend on it.
                 try:
                     payload["crash_outlook"] = dataclasses.asdict(
-                        crash_outlook(daily_closes, dto.params.anchor_year, BEAR_CONSTANTS.HORIZON)
+                        crash_outlook(
+                            daily_closes, closes, dto.params.anchor_year, BEAR_CONSTANTS.HORIZON
+                        )
                     )
                 except InsufficientCrashHistoryError:
                     payload["crash_outlook"] = None
