@@ -3,7 +3,7 @@
 **Projet :** Bitcoin Retirement Forecast — migration Python (scénario Bear)
 **Bloc :** Spec technique 8 — Moteur de calcul (pipeline Agrégation → Projection → Krachs en option → Flux)
 **Version :** v1.2
-**Statut :** 🔶 En rédaction — validation de niko attendue
+**Statut :** ✅ Validé — par niko le 29 décembre 2026
 **Date :** 29 décembre 2026
 **Documents parents :** Cadrage v3.0 · Spec fonctionnelle Moteur de prix v1.1 · Spec fonctionnelle Projections et krachs v1.2 · Spec fonctionnelle Agrégation v1.3 · Spec fonctionnelle Flux v1.1 · Spec technique 7 — Infra v1.4 · Plan de tests v1.3
 **Historique :** fait évoluer la v1.1. `crash_cycles` mesure aussi la chute sous la moyenne 12 mois, l'applique aux projections et pose un plancher au creux précédent (§2.5, §2.7, §3.3, §4.2).
@@ -586,4 +586,4 @@ Cas que la présente spec doit rendre testables. Le **plan de campagne** (dont l
 
 ---
 
-*Spécification technique 8 (moteur de calcul) v1.2. En attente de validation.*
+*Spécification technique 8 (moteur de calcul) v1.2. Validé le 29 décembre 2026.*

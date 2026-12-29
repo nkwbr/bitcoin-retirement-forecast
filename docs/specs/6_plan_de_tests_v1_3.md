@@ -6,7 +6,7 @@
 **Date :** 29 décembre 2026
 **Documents parents :** Cadrage v3.0 ; Spec Projections et krachs v1.2 ; REF v1.0 (réf. moteur de prix) ; `forecast_bear_final.ods` (pilote, oracle moteur) ; `Bitcoin_Subsidy.ods` (réf. flux, oracle flux — profils Yoan/Charles) ; Spec Synchronisation v1.3 ; Spec Agrégation v1.3 ; Spec Flux **v1.1** ; Spec Moteur de prix v1.1
 **Convention de langue :** identifiants de test, noms de champs et logs en **anglais** ; prose en **français**.
-**Statut :** 🔶 En rédaction — validation de niko attendue
+**Statut :** ✅ Validé — par niko le 29 décembre 2026
 **Historique :** fait évoluer la v1.2. Couvre la chute sous la moyenne 12 mois et le plancher au creux précédent (KRACH-01, 02, 04, 09, 10, LIM-KRACH-04 à 06).
 
 ---
@@ -277,4 +277,4 @@ Conditions nécessaires et suffisantes :
 
 ---
 
-*Plan de tests v1.3. En attente de validation.*
+*Plan de tests v1.3. Validé le 29 décembre 2026.*

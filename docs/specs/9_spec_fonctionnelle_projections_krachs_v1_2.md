@@ -3,7 +3,7 @@
 **Projet :** Bitcoin Retirement Forecast (application Python)
 **Bloc :** 9 — Projections sélectionnables, projection moyenne, krachs cycliques, sélecteur et graphique des krachs du dashboard
 **Version :** v1.2
-**Statut :** 🔶 En rédaction — validation de niko attendue
+**Statut :** ✅ Validé — par niko le 29 décembre 2026
 **Historique :** fait évoluer la v1.1. La v1.1 appliquait la chute sommet → creux à une courbe qui est une moyenne sur 12 mois : les creux projetés passaient sous les creux passés. La chute appliquée se mesure désormais par rapport à la moyenne des 12 clôtures mensuelles précédentes, et un creux projeté ne descend plus sous le creux précédent (§4.6, §4.7, §4.9). Le graphique garde les drawdowns sommet → creux.
 **Date :** 29 décembre 2026
 **Documents parents :** Cadrage v3.0 ; Spec Agrégation v1.3 ; Spec Moteur de prix v1.1 ; Spec Flux v1.1
