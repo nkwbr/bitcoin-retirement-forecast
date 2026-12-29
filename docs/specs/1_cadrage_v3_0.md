@@ -24,7 +24,7 @@ Migrer le modèle de projection de retraite Bitcoin, aujourd'hui implémenté da
 - Interpolation linéaire automatique des trous de données mensuelles.
 - Moteur de projection reprenant fidèlement les règles de calcul de la spécification fonctionnelle existante (loi de puissance, blend, discount Bear, sigmoïde vers plateau).
 - Moyenne mobile d'ancrage figée à 4 ans, calée sur les dernières données synchronisées.
-- **Cinq projections de prix sélectionnables**, toutes prudentes et partant de la même ancre : power law bear, part de l'or, VanEck bear, stagnation réelle, et leur moyenne géométrique `[DÉCISION — à valider]`.
+- **Cinq projections de prix sélectionnables**, toutes prudentes et partant de la même ancre : power law bear, part de l'or, VanEck bear, stagnation réelle, et leur moyenne géométrique.
 - **Option de krachs cycliques** : un krach tous les 4 ans, applicable à toute projection, de profondeur extrapolée des krachs enregistrés. Un graphique montre les krachs passés et projetés.
 - **Deux flux indépendants** sommés en flux net annuel : accumulation (DCA, mensuel, avec croissance annuelle libre) et consommation (drawdown). Les deux peuvent **se chevaucher** la même année.
 - **Croissance annuelle du montant DCA** (taux libre, distinct de la croissance des dépenses).
@@ -67,7 +67,7 @@ Migrer le modèle de projection de retraite Bitcoin, aujourd'hui implémenté da
 **Autres contraintes techniques**
 - Langage : Python (version cible à définir en spec technique).
 - Architecture : backend léger servant une UI dans le navigateur (pattern type Flask/FastAPI + front HTML/JS).
-- Fonctionnement sans clé API obligatoire (mode dégradé), clé Demo recommandée pour la stabilité.
+- Fonctionnement sans clé API (mode standard) ; clé Demo facultative, pour un rate limit plus stable.
 - Résilience hors-ligne : si la synchronisation échoue, l'application fonctionne sur la base persistée.
 - La base et la configuration sont gérées par l'application, non exposées comme fichiers à éditer manuellement.
 - **Convention de langue** : code, noms de champs, libellés UI et logs en **anglais** ; prose des specs en **français**.
@@ -91,7 +91,7 @@ Migrer le modèle de projection de retraite Bitcoin, aujourd'hui implémenté da
 - **Réactivité maîtrisée.** Le modèle utilise des années glissantes (réactif) mais n'intègre que des mois clos (lissé). Il assume d'être non-déterministe dans le temps — c'est un objectif de la migration, pas un défaut.
 - **Découplage moteur / présentation.** Le moteur produit une structure de données stable, indépendante de l'affichage.
 - **Dégradation gracieuse.** Une panne réseau n'interrompt jamais le calcul.
-- **Méthodologie de prix unique.** Une seule définition du prix mensuel (clôture de fin de mois) appliquée à toute la série, de 2010 à aujourd'hui.
+- **Méthodologie de prix unique.** Une seule définition du prix mensuel (clôture de fin de mois) appliquée à toute la série, de 2010 à aujourd'hui. Seule exception : la profondeur des krachs se mesure sur des clôtures quotidiennes, car une clôture mensuelle rate les sommets et les creux.
 
 ---
 
@@ -104,7 +104,7 @@ flowchart TB
         SEED["Base initiale - clotures mensuelles depuis 2010"]
     end
     subgraph DB["Base persistante"]
-        STORE["Clotures mensuelles - real / interpolated"]
+        STORE["Clotures mensuelles - real / interpolated ; clotures quotidiennes pour les krachs"]
     end
     subgraph CORE["Coeur applicatif"]
         SYNC["Synchronisation + interpolation"]
@@ -131,7 +131,7 @@ flowchart TB
 | Bloc | Responsabilité |
 |---|---|
 | Synchronisation | Appeler CoinGecko au lancement, récupérer les clôtures mensuelles de l'année glissante (mois clos uniquement), interpoler les trous, persister en base avec flag `real`/`interpolated`, gérer rate limit / cache / échec réseau |
-| Base persistante | Stocker durablement les clôtures mensuelles et leur origine ; servir de source unique au calcul |
+| Base persistante | Stocker durablement les clôtures mensuelles et leur origine, et des clôtures quotidiennes pour la seule mesure des krachs ; servir de source unique au calcul |
 | Agrégation | Calculer la moyenne annuelle glissante à la volée et l'ARR glissant sur fenêtre 4 ans ; fournir le point d'ancrage |
 | Moteur de prix | Produire le prix nominal annuel de la power law bear (ARR théorique : loi de puissance, blend, discount, sigmoïde vers plateau) |
 | Projections et krachs | Produire le prix nominal annuel de la projection choisie, puis appliquer l'option krachs (Spec 9) |
@@ -148,7 +148,7 @@ flowchart TB
 | Décision | Justification | Alternatives écartées |
 |---|---|---|
 | Base persistante auto-alimentée | API gratuite limitée à 365 j ; la base s'enrichit et devient autonome | Historique figé non évolutif |
-| Granularité clôtures mensuelles | Compromis volume/précision : ~12 points/an, méthodologie unique | Journalier (volume ×30) ; annuel (perte de granularité) |
+| Granularité clôtures mensuelles | Compromis volume/précision : ~12 points/an, méthodologie unique | Journalier (volume ×30), réservé à la mesure des krachs ; annuel (perte de granularité) |
 | Mois en cours ignoré tant que non clos | Plus simple, et lisse les pumps/crashs intra-mois | Inclure mois partiel ; biaise la moyenne |
 | Années glissantes (12 mois clos) | Réactivité accrue, colle au réel | Années calendaires ; moins réactives |
 | Modèle non-déterministe dans le temps | Objectif assumé de la migration | Modèle figé |
@@ -163,7 +163,7 @@ flowchart TB
 | Post-épuisement : projection en négatif | Visualise l'ampleur du déficit (comportement vérifié dans Subsidy) | Arrêt à l'épuisement |
 | **DEC-PROJ-01 — Projections prudentes sélectionnables** | Ne pas dépendre d'un seul modèle ; toutes partent de la même ancre, recalée chaque mois, et n'exigent aucune API supplémentaire | Scénario unique (v2.1) ; Rainbow Chart (doublon de la power law) ; Stock-to-Flow (prévisions démenties) |
 | **DEC-PROJ-02 — Discount Bear ×0,30** | À ×0,60, la power law reproduisait à peu près la croissance réelle récente (58 % de la croissance théorique annualisée sur 4 ans) : ce n'était pas un scénario bear | ×0,44 ; ×0,22 ; ×0,60 (v2.1) |
-| **DEC-KRACH-01 — Krachs cycliques en option** | Une courbe lissée masque le risque de vendre au plus bas ; profondeur extrapolée des données enregistrées | Krach unique à date choisie ; aucun krach |
+| **DEC-KRACH-01 — Krachs cycliques en option** | Une courbe lissée masque le risque de vendre au plus bas ; profondeur extrapolée des sommets et creux quotidiens enregistrés | Krach unique à date choisie ; aucun krach |
 | **Plateau figé (3 % / 2055), non paramétrable** | Constante d'intégrité Bear ; empêche de rendre le modèle artificiellement optimiste ; affinable par release | Plateau exposé en réglage utilisateur (existant REF) |
 | **DEC-MOTEUR-01 — Convergence sigmoïde calendaire (option B)** | Le midpoint de la sigmoïde est ancré sur l'origine calendaire du modèle, indépendant de la date de lancement ; évite la compression/falaise des lancements tardifs et la division par zéro post-2054 ; plus robuste et plus discipliné | Re-ancrage glissant (option A : `2026 → anchor_year+1`), conséquence littérale mais non maîtrisée du `2026` codé en dur |
 | **DEC-SOURCES-01 — Référentiel de calcul à deux têtes** | REF v1.0 fait foi pour le **moteur de prix** ; `Bitcoin_Subsidy.ods` fait foi pour la **mécanique de flux** (DCA, croissance, inflation, coût de la vie, stack, portefeuille). Jointure unique = prix nominal annuel | Source unique (REF v1.0 ne couvre pas le DCA) |
@@ -209,7 +209,7 @@ flowchart TB
 | **Mode de convergence** | Calage temporel de la sigmoïde vers le plateau : calendaire (option B, V1) vs glissant (option A) |
 | **Constantes d'intégrité Bear** | Paramètres de code, ajustables par release uniquement, jamais exposés à l'utilisateur (exposant, discount, blend, MM4, plateau, année plateau, mode de convergence) |
 | **`real` / `interpolated`** | Origine d'une clôture mensuelle : réelle vs interpolée |
-| **Base persistante** | Stockage local durable des clôtures mensuelles, auto-alimenté |
+| **Base persistante** | Stockage local durable des clôtures mensuelles, et quotidiennes pour la seule mesure des krachs, auto-alimenté |
 | **Mode dégradé** | Fonctionnement sur la base persistée en cas d'échec de synchronisation |
 | **Non-déterministe dans le temps** | Propriété assumée : la projection évolue selon la date de lancement |
 | **Compteur d'années `C`** | `C = année − anchor_year` ; 0 à l'ancre, 1 à la 1ʳᵉ année projetée (équivalent du `N` de REF) |
@@ -221,7 +221,7 @@ flowchart TB
 - [x] Format de la base persistante : SQLite → tranché (Spec technique 7)
 - [x] Version de Python et stack web : Python 3.13, Flask, waitress → tranché (Spec technique 7)
 - [x] Horizon de projection : 2072 → tranché (Plan de tests)
-- [ ] `[OUVERT]` Attribution CoinGecko (§3.2) : présente dans le README, absente du dashboard
+- [x] Attribution CoinGecko (§3.2) : dans le README et en pied de dashboard
 - [x] Sourcing des clôtures mensuelles de la base initiale : Coin Metrics Community Data → tranché
 
 ---

@@ -46,7 +46,7 @@ Il calcule les prix nominaux annuels de la projection choisie, applique l'option
 | `anchor_price` | décimal USD, moyenne des 12 dernières clôtures | Agrégation | Oui |
 | `mm_anchor` | taux | Agrégation | Oui (power law, et moyenne à travers elle) |
 | `inflation_rate` | taux | Paramètre utilisateur (Flux) | Oui (stagnation réelle, et moyenne à travers elle) |
-| Clôtures mensuelles | série `month`, `price` | Base persistante | Oui si l'option krach est active |
+| Clôtures quotidiennes | série `day`, `price` : sommets et creux publiés, plus les jours synchronisés | Base persistante | Oui si l'option krach est active |
 | `projection` | identifiant | Dashboard | Non, défaut `power_law` |
 | `crash` | booléen | Dashboard | Non, défaut inactif |
 
@@ -120,15 +120,28 @@ Les cycles sont des fenêtres fixes de 4 années civiles : 2009-2012, 2013-2016,
 
 ```
 pour chaque fenêtre :
-    drawdown = plus forte baisse entre une clôture mensuelle et le plus haut
+    drawdown = plus forte baisse entre une clôture quotidienne et le plus haut
                déjà atteint dans la même fenêtre
-    fenêtre terminée si la dernière clôture en base est celle de décembre de sa
-               dernière année, ou une clôture postérieure,
-               et si l'historique couvre le début de la fenêtre
-               (exception : 2009-2012, si les prix commencent au plus tard en 2010)
+    fenêtre terminée si la base contient une clôture datée du 31 décembre de sa
+               dernière année, ou d'un jour postérieur
 ```
 
-Valeurs mesurées sur la base de référence : −81,7 % (novembre 2011), −80,6 % (janvier 2015), −75,5 % (janvier 2019) et −73,1 % (décembre 2022). Elles sont un peu moins profondes que les chiffres souvent cités (environ −85 %, −84 % et −77 % pour les trois derniers cycles terminés), qui utilisent des prix quotidiens.
+Une clôture quotidienne est le prix à 24:00 UTC. La même mesure vaut pour tous les cycles. Les extrêmes en séance ne sont pas utilisés : ils varient d'une plateforme à l'autre, surtout en 2011.
+
+| Cycle | Sommet | Creux | Drawdown |
+|---|---|---|---|
+| 2009-2012 | 8 juin 2011, 29,03 $ | 18 novembre 2011, 2,11 $ | −92,7 % |
+| 2013-2016 | 4 décembre 2013, 1 134,93 $ | 14 janvier 2015, 175,64 $ | −84,5 % |
+| 2017-2020 | 16 décembre 2017, 19 640,51 $ | 15 décembre 2018, 3 185,07 $ | −83,8 % |
+| 2021-2024 | 8 novembre 2021, 67 541,76 $ | 9 novembre 2022, 15 758,29 $ | −76,7 % |
+| 2025-2028 (en cours) | 6 octobre 2025, 124 824,45 $ | mis à jour à chaque lancement | environ −65,5 % au 5 décembre 2026 |
+
+**Sources des données.**
+
+- Les sommets et creux publiés viennent de Coin Metrics (`PriceUSD`), comme la base de clôtures mensuelles. Ils sont livrés dans `data/seed_cycle_extremes.csv` et régénérés avec elle.
+- Le cycle en cours est complété à chaque lancement par les clôtures quotidiennes déjà contenues dans la réponse CoinGecko des 365 derniers jours. Il n'y a aucun appel supplémentaire.
+- Le creux du 5 décembre 2026 (environ 43 018 $ en clôture, 40 800 à 40 900 $ en séance selon la plateforme) entre en base à la première synchronisation. Tant qu'aucune synchronisation n'a abouti, le cycle en cours affiche −49,1 %, le dernier creux publié.
+- Si l'application n'est pas lancée pendant plus d'un an, un creux peut manquer jusqu'à la publication suivante.
 
 ### 4.7 Profondeur des krachs futurs
 
@@ -138,9 +151,9 @@ drawdown(krach futur) = min( 0,95 ; e^(a + b × début de sa fenêtre) )
 ```
 
 - Le cycle en cours est affiché mais n'entre pas dans le calcul tant que sa fenêtre n'est pas terminée, car son creux peut encore se creuser.
-- Le calcul se met à jour seul : le cycle 2025-2028 sera intégré avec la clôture de décembre 2028.
+- Le calcul se met à jour seul : le cycle 2025-2028 sera intégré avec la clôture du 31 décembre 2028.
 
-Résultat actuel : −67,5 % en 2030, −64,9 % en 2034, −62,4 % en 2038, puis −45,4 % en 2070.
+Résultat actuel : −68,8 % en 2030, −64,9 % en 2034, −61,2 % en 2038, puis −38,5 % en 2070.
 
 ### 4.8 Calendrier des krachs
 
@@ -166,7 +179,7 @@ prix_avec_krach(année) = prix(année) × ratio(année)
 
 - Le prix ne dépasse jamais la tendance : aucune bulle n'est ajoutée. L'option pénalise les ventes, mais elle rend moins chers les achats DCA faits pendant un krach. Pour un profil qui accumule encore, le stack et parfois le runway peuvent donc s'améliorer.
 - Toute l'année de creux est valorisée au prix du creux. C'est sévère pour les ventes de cette année-là, et favorable aux achats.
-- Le krach de 2070 n'a pas fini de se résorber à l'horizon : le prix 2072 vaut 81,7 % de la tendance.
+- Le krach de 2070 n'a pas fini de se résorber à l'horizon : le prix 2072 vaut 85,0 % de la tendance.
 
 ---
 
@@ -205,7 +218,6 @@ Aucune constante de ce bloc n'est réglable par l'utilisateur ; elles sont ajust
 | `VANECK_BEAR_GROWTH` | croissance VanEck bear | 2 %/an | publié |
 | `BLOCK_HEIGHT_REF` | hauteur de bloc fin 2026 | 980 813 | estimation, à rafraîchir avec l'or |
 | `REFERENCE_YEAR` | année des deux relevés | 2026 | à changer avec eux |
-| `FIRST_CYCLE_YEAR` | première fenêtre, acceptée sans son début | 2009 | calage historique |
 | `TROUGH_YEAR_REF`, `CYCLE_YEARS` | calendrier des creux | 2026, 4 ans | calage historique |
 | `CRASH_RECOVERY_YEARS` | retour à la tendance | 3 ans | hypothèse prudente |
 | `MAX_DRAWDOWN` | borne de sécurité | 95 % | garde-fou |
@@ -218,8 +230,9 @@ Aucune constante de ce bloc n'est réglable par l'utilisateur ; elles sont ajust
 - Tout changement recalcule l'ensemble du dashboard : KPI, graphiques, tableau.
 - Les deux choix sont mémorisés par le navigateur, et non dans le profil de paramètres.
 - Le plateau d'ARR n'est affiché que pour `power_law`.
+- La carte **Estimated runway** est rouge sous 10 ans, orange de 10 à 29 ans, verte à partir de 30 ans ou si le stack ne s'épuise pas.
 - Un graphique **Crash depth** montre la profondeur de chaque cycle sur un axe de temps, que l'option soit active ou non :
-  - krachs passés mesurés : trait plein, points pleins, placés au mois du creux ;
+  - krachs passés mesurés : trait plein, points pleins, placés à la date du creux ;
   - cycle en cours : point isolé d'une autre couleur, « so far » ;
   - krachs extrapolés : trait pointillé, points creux.
   - Chaque point porte sa valeur. Le sous-titre indique si les krachs sont appliqués à la projection. Le graphique est masqué si l'historique est insuffisant.
@@ -233,7 +246,7 @@ flowchart LR
     SEL --> PRICE["Prix annuels"]
     PRICE --> OPT{"Option krach ?"}
     OPT -->|"non"| FLOW["Flux : stack et runway"]
-    HIST["Clotures mensuelles"] --> FIT["Drawdowns passes et extrapolation"]
+    HIST["Clotures quotidiennes"] --> FIT["Drawdowns passes et extrapolation"]
     FIT --> CRASH["Application des krachs"]
     OPT -->|"oui"| CRASH
     CRASH --> FLOW
@@ -245,22 +258,19 @@ flowchart LR
 
 **Limites assumées**
 
-- L'extrapolation repose sur **4 cycles terminés**. C'est très peu : elle donne un ordre de grandeur, pas une prévision. En intégrant dès maintenant le cycle en cours avec le prix de fin décembre 2026 (environ −58 %), le krach de 2030 passerait de −67,5 % à environ −58 %.
+- L'extrapolation repose sur **4 cycles terminés**. C'est très peu : elle donne un ordre de grandeur, pas une prévision. En intégrant dès maintenant le cycle en cours (environ −65,5 %), le krach de 2030 passerait de −68,8 % à environ −63 %.
 - La baisse de profondeur d'un krach à l'autre vient des données, elle n'est pas imposée. Un cycle nettement plus profond pourrait inverser la tendance.
 - À la clôture de janvier 2030, `anchor_year` passe à 2030 et le krach de 2030 cesse d'un coup d'être appliqué, alors qu'un seul mois de 2030 est dans la moyenne. Le runway sautera à ce moment-là. Même effet tous les 4 ans.
 - L'option peut améliorer le résultat d'un profil encore en phase d'achat (§4.9).
 - Part de l'or avec une ancre tardive : la montée vers 2050 se comprime. Avec 3 % de part, la première année ferait +64 % pour une ancre en 2045.
+- Si le creux d'un cycle manque en base quand sa fenêtre se termine, ce cycle entre dans l'extrapolation avec une profondeur trop faible. Sans le creux du 5 décembre 2026, le krach de 2030 passerait à environ −50 % au lieu de −63 %. Les sommets et creux doivent donc être republiés avant décembre 2027.
+- Une clôture quotidienne synchronisée n'est jamais corrigée, sauf si la base publiée contient ce jour.
 - Rien ne garantit que le rythme de 4 ans se maintienne.
 - La part de l'or dépend directement de deux hypothèses, le plafond et la croissance de l'or.
 
 **Points à valider**
 
-- [ ] `[DÉCISION — à valider]` Moyenne géométrique plutôt qu'arithmétique → niko
-- [ ] `[DÉCISION — à valider]` Plafond de 10 %, atteint à 95 % en 2050, et or à +3 %/an → niko
-- [ ] `[DÉCISION — à valider]` Drawdowns mesurés sur les clôtures mensuelles, cycle en cours exclu → niko
-- [ ] `[DÉCISION — à valider]` Krach de l'année d'ancre non appliqué → niko
-- [ ] `[DÉCISION — à valider]` Toute l'année de creux valorisée au prix du creux → niko
-- [ ] `[DÉCISION — à valider]` Retour à la tendance en 3 ans, sans dépassement → niko
+- [ ] `[DÉCISION — à valider]` Sommets et creux pris en clôture quotidienne plutôt qu'en séance → niko
 
 **Décisions prises par niko (29 décembre 2026)**
 
@@ -270,6 +280,13 @@ flowchart LR
 - ✅ Même point de départ pour toutes les projections, recalé chaque mois.
 - ✅ Ajout d'une projection moyenne.
 - ✅ Krachs tous les 4 ans, de moins en moins profonds, extrapolés des drawdowns enregistrés.
+- ✅ Krachs mesurés sur les vrais sommets et creux, et non sur les clôtures mensuelles.
+- ✅ Cycle en cours exclu de l'extrapolation tant qu'il n'est pas terminé.
+- ✅ Moyenne géométrique.
+- ✅ Part de l'or : plafond de 10 %, atteint à 95 % en 2050, or à +3 %/an.
+- ✅ Krach de l'année d'ancre non appliqué.
+- ✅ Toute l'année de creux valorisée au prix du creux.
+- ✅ Retour à la tendance en 3 ans, sans dépassement.
 - ✅ Visualisation des krachs passés et projetés dans l'interface.
 
 ---

@@ -106,11 +106,13 @@ Le moteur consomme `mm_anchor` comme **scalaire** (agnostique à la fenêtre, Ag
 
 | ID | Description | Output attendu | Prio |
 |---|---|---|---|
-| KRACH-01 | Drawdowns mesurés sur la base de référence | 81,7 / 80,6 / 75,5 / 73,1 % ; cycle 2025-2028 non terminé | Haute |
-| KRACH-02 | Extrapolation | un krach tous les 4 ans de 2030 à 2070 ; profondeur décroissante ; 67,5 % en 2030 | Haute |
+| KRACH-01 | Drawdowns mesurés sur la base de référence | 92,7 / 84,5 / 83,8 / 76,7 % et dates des creux ; cycle 2025-2028 non terminé | Haute |
+| KRACH-02 | Extrapolation | un krach tous les 4 ans de 2030 à 2070 ; profondeur décroissante ; 68,8 % en 2030 | Haute |
 | KRACH-03 | Cycle en cours | sans effet sur l'extrapolation | Haute |
 | KRACH-04 | Application | pleine profondeur au creux, retour à la tendance 3 ans après | Haute |
 | KRACH-05 | Option sur les 5 projections (HTTP) | prix jamais au-dessus de la tendance ; inchangé jusqu'en 2029 ; `crash_outlook` identique avec et sans l'option | Haute |
+| KRACH-07 | Clôtures quotidiennes issues de la synchronisation | jour en cours ignoré ; un jour déjà en base n'est jamais écrasé par la synchronisation ; une valeur publiée écrase une valeur synchronisée ; lancement simulé → −65,5 % pour le cycle en cours | Haute |
+| KRACH-08 | Génération des sommets et creux | plus forte baisse de chaque fenêtre, plus le sommet courant | Haute |
 | KRACH-06 | Graphique Crash depth (contrôle manuel dans le navigateur) | krachs passés, cycle en cours et krachs extrapolés distincts ; visible avec et sans l'option | Moyenne |
 
 ---
@@ -166,9 +168,9 @@ Le moteur consomme `mm_anchor` comme **scalaire** (agnostique à la fenêtre, Ag
 |---|---|---|---|---|
 | LIM-PROJ-01 | Part de l'or déjà haute | part à l'ancre ≥ 9,5 % | part constante, sans saut | Haute |
 | LIM-PROJ-02 | Ancre tardive | `anchor_year ≥ 2050` | aucune division par zéro, part constante | Moyenne |
-| LIM-KRACH-01 | Fin de fenêtre | clôture de décembre de la dernière année | fenêtre terminée à cette clôture, pas avant | Moyenne |
-| LIM-KRACH-03 | Historique tronqué | début de la fenêtre absent (2009-2012 : prix commençant après 2010) | fenêtre non terminée, exclue du calcul | Moyenne |
+| LIM-KRACH-01 | Fin de fenêtre | clôture du 31 décembre de la dernière année | fenêtre terminée à cette clôture, pas avant | Moyenne |
 | LIM-INF-01 | Inflation extrême | −99,99 % et +1000 % ; au-delà | calculable sur les 5 projections ; au-delà, HTTP 422 | Moyenne |
+| LIM-KRACH-03 | Pente inversée | dernier cycle beaucoup plus profond | profondeur bornée à 95 % | Moyenne |
 | LIM-KRACH-02 | Krach l'année d'ancre | `anchor_year` = année de creux | non appliqué ; prochain krach 4 ans après | Haute |
 
 ---

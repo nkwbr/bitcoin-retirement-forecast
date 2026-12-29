@@ -37,13 +37,13 @@ Cinq modules **purs** sous `domain/`, plus un orchestrateur. Chacun est un packa
 | `Aggregator` | `domain/aggregation/` | Agrégation v1.3 | clôtures mensuelles → ancre + MM d'ancrage (+ série historique) |
 | `PriceEngine` | `domain/price_engine/` | REF v1.0 | ancre + MM → prix nominaux de la power law bear |
 | `project()` | `domain/projections/` | Projections et krachs v1.0 | identifiant + ancre → prix nominaux de la projection choisie ; délègue `power_law` à `PriceEngine` |
-| `crash_outlook()`, `apply_crashes()` | `domain/crash_cycles/` | Projections et krachs v1.0 | clôtures → krachs extrapolés ; prix → prix avec krachs |
+| `crash_outlook()`, `apply_crashes()` | `domain/crash_cycles/` | Projections et krachs v1.0 | clôtures quotidiennes → krachs extrapolés ; prix → prix avec krachs |
 | `FlowEngine` | `domain/flow_engine/` | Subsidy / Flux v1.1 | prix nominaux + paramètres → stack, portefeuille, runway |
 | `ForecastPipeline` | `domain/pipeline/` | — | chaîne les étages et assemble le `ForecastExportDTO` |
 
 ```mermaid
 flowchart LR
-    DB[(SQLite\nclôtures mensuelles)]
+    DB[(SQLite\nclôtures)]
     subgraph AGG["Agrégation (réf. v1.3)"]
         A1[Moyennes annuelles\nglissantes] --> A2[ARR annuels] --> A3[MM d'ancrage]
     end
@@ -56,7 +56,7 @@ flowchart LR
     DTO[/ForecastExportDTO/]
 
     DB --> AGG
-    DB -.->|"clôtures (drawdowns)"| P2
+    DB -.->|"clôtures quotidiennes"| P2
     AGG -->|"anchor_year, anchor_price, mm_anchor"| PRICE
     AGG -.->|"anchor_year (origine C)"| FLOW
     PRICE ==>|"nominal_price(année) — JOINTURE UNIQUE"| FLOW
@@ -73,7 +73,7 @@ flowchart LR
 ```mermaid
 classDiagram
     class ForecastPipeline {
-        +run(MonthlyCloses, FlowParams, projection, crash_cycles) ForecastExportDTO
+        +run(MonthlyCloses, FlowParams, projection, crash_cycles, daily_closes) ForecastExportDTO
     }
     class Aggregator {
         +aggregate(MonthlyCloses) AggregationResult
@@ -190,11 +190,11 @@ Pur sur la liste des clôtures mensuelles fournie par la couche données (Spec 7
 ### 2.5 `ForecastPipeline` — chaînage
 
 ```
-run(closes, flow_params, projection="power_law", crash_cycles=False):
+run(closes, flow_params, projection="power_law", crash_cycles=False, daily_closes=()):
     agg   = Aggregator.aggregate(closes)
     price = project(projection, agg, flow_params.inflation_rate)
     si crash_cycles :
-        outlook = crash_outlook(closes, agg.anchor_year, HORIZON)
+        outlook = crash_outlook(daily_closes, agg.anchor_year, HORIZON)
         price   = apply_crashes(price, outlook.projected)
     flow  = FlowEngine.run(FlowEngineInput(
                 anchor_year   = agg.anchor_year,
@@ -216,7 +216,7 @@ run(closes, flow_params, projection="power_law", crash_cycles=False):
 
 ### 2.7 `crash_cycles` — mesure, extrapolation, application
 
-- `cycle_drawdowns(closes)` : drawdown maximal et mois du creux par fenêtre de 4 années civiles. Une fenêtre dont le début manque n'est jamais terminée, sauf celle de `FIRST_CYCLE_YEAR` si les prix commencent au plus tard en 2010. Une fenêtre commence l'année qui précède un creux (`TROUGH_YEAR_REF − 1 + 4k`).
+- `cycle_drawdowns(closes)` : drawdown maximal et date du creux par fenêtre de 4 années civiles. Les trous dans la série sont sans effet tant que les sommets et les creux y sont. Une fenêtre commence l'année qui précède un creux (`TROUGH_YEAR_REF − 1 + 4k`).
 - `crash_outlook(closes, anchor_year, horizon)` : régression linéaire de `ln(drawdown)` sur le début de fenêtre, pour les seules fenêtres terminées ; `InsufficientCrashHistoryError` s'il y en a moins de 2.
 - `apply_crashes(price, crashes)` : multiplie chaque prix par son ratio (`(1 − drawdown) ^ (1 − étape/3)`, étapes 0 à 2) et recalcule `arr_theo`. L'ancre n'est jamais modifiée.
 - L'option s'applique **après** la projection. Pour `average`, appliquer les krachs avant ou après la moyenne géométrique donne le même résultat.
@@ -262,7 +262,6 @@ class ProjectionConstants:
 
 @dataclass(frozen=True)
 class CrashConstants:
-    FIRST_CYCLE_YEAR: int     = 2009        # 1re fenêtre, acceptée bien que les prix commencent en 2010
     TROUGH_YEAR_REF: int      = 2026
     CYCLE_YEARS: int          = 4
     CRASH_RECOVERY_YEARS: int = 3           # doit rester < CYCLE_YEARS
@@ -314,6 +313,11 @@ Structures des étages ajoutés :
 
 ```python
 @dataclass(frozen=True)
+class DailyClose:            # domain/models — sert seulement à mesurer les krachs
+    day: date
+    price: float
+
+@dataclass(frozen=True)
 class ProjectionInfo:        # domain/projections — registre servi au front
     id: str
     label: str
@@ -324,7 +328,7 @@ class CycleDrawdown:         # domain/crash_cycles
     start_year: int          # début de la fenêtre de 4 ans
     drawdown: float          # 0.75 = −75 %
     complete: bool
-    trough: str              # 'AAAA-MM' de la clôture la plus basse
+    trough: str              # 'AAAA-MM-JJ' de la clôture la plus basse
 
 @dataclass(frozen=True)
 class ProjectedCrash:
@@ -498,10 +502,11 @@ Aggregator.aggregate(closes: MonthlyCloses) -> AggregationResult
 PriceEngine.project(agg: AggregationResult) -> PriceEngineResult
 FlowEngine.run(inp: FlowEngineInput) -> FlowResult
 project(projection_id: str, agg: AggregationResult, inflation_rate: float) -> PriceEngineResult
-crash_outlook(closes: MonthlyCloses, anchor_year: int, horizon: int) -> CrashOutlook
+crash_outlook(closes: Sequence[DailyClose], anchor_year: int, horizon: int) -> CrashOutlook
 apply_crashes(price: PriceEngineResult, crashes: Sequence[ProjectedCrash]) -> PriceEngineResult
 ForecastPipeline.run(closes: MonthlyCloses, flow_params: FlowParams,
-                     projection: str = "power_law", crash_cycles: bool = False) -> ForecastExportDTO
+                     projection: str = "power_law", crash_cycles: bool = False,
+                     daily_closes: Sequence[DailyClose] = ()) -> ForecastExportDTO
 ```
 
 Le `ForecastExportDTO` est sérialisé en JSON et servi par **`GET /api/forecast`** (transport en Spec 7 §4.2).
