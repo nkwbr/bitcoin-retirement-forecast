@@ -3,7 +3,7 @@
 **Projet :** Bitcoin Retirement Forecast (application Python)
 **Bloc :** 9 — Projections sélectionnables, projection moyenne, krachs cycliques, sélecteur et graphique des krachs du dashboard
 **Version :** v1.0
-**Statut :** 🔶 En rédaction — validation de niko attendue
+**Statut :** ✅ Validé — par niko le 29 décembre 2026
 **Date :** 29 décembre 2026
 **Documents parents :** Cadrage v3.0 ; Spec Agrégation v1.3 ; Spec Moteur de prix v1.1 ; Spec Flux v1.1
 **Convention de langue :** identifiants, champs, libellés UI et logs en **anglais** ; prose en **français**.
@@ -268,10 +268,6 @@ flowchart LR
 - Rien ne garantit que le rythme de 4 ans se maintienne.
 - La part de l'or dépend directement de deux hypothèses, le plafond et la croissance de l'or.
 
-**Points à valider**
-
-- [ ] `[DÉCISION — à valider]` Sommets et creux pris en clôture quotidienne plutôt qu'en séance → niko
-
 **Décisions prises par niko (29 décembre 2026)**
 
 - ✅ Rainbow Chart écarté : c'est une power law, donc un doublon.
@@ -281,6 +277,7 @@ flowchart LR
 - ✅ Ajout d'une projection moyenne.
 - ✅ Krachs tous les 4 ans, de moins en moins profonds, extrapolés des drawdowns enregistrés.
 - ✅ Krachs mesurés sur les vrais sommets et creux, et non sur les clôtures mensuelles.
+- ✅ Sommets et creux pris en clôture quotidienne, et non en séance.
 - ✅ Cycle en cours exclu de l'extrapolation tant qu'il n'est pas terminé.
 - ✅ Moyenne géométrique.
 - ✅ Part de l'or : plafond de 10 %, atteint à 95 % en 2050, or à +3 %/an.

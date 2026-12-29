@@ -3,7 +3,7 @@
 **Version :** v3.0
 **Date :** 29 décembre 2026
 **Documents liés :** Spécification fonctionnelle de l'existant v1.0 (référence du **moteur de prix**) ; `Bitcoin_Subsidy.ods` (référence de la **mécanique de flux** : DCA, croissance, inflation, coût de la vie, stack, portefeuille)
-**Statut :** 🔶 En rédaction — validation de niko attendue
+**Statut :** ✅ Validé — par niko le 29 décembre 2026
 **Historique :** fait évoluer le Cadrage v2.1. Changement de périmètre : plusieurs projections prudentes sélectionnables et une option de krachs cycliques entrent dans le périmètre (Spec fonctionnelle 9 v1.0). Le discount Bear passe de ×0,60 à ×0,30. La fenêtre MM est alignée sur la valeur en service, 4 ans.
 **Évolution v2.1 (rappel) :** intégration des décisions de la séance de cadrage B3. Trois reversals de périmètre actés (chevauchement DCA/consommation autorisé ; croissance du DCA autorisée ; modèle de flux net) ; ajout du référentiel de calcul à deux têtes (DEC-SOURCES-01) ; formalisation de la catégorie « constantes d'intégrité Bear » incluant le plateau figé et le mode de convergence calendaire.
 
@@ -250,4 +250,4 @@ flowchart TB
 
 ---
 
-*Document de cadrage v3.0. En attente de validation.*
+*Document de cadrage v3.0. Validé le 29 décembre 2026.*

@@ -6,7 +6,7 @@
 **Date :** 29 décembre 2026
 **Documents parents :** Cadrage v3.0 ; Spec Projections et krachs v1.0 ; REF v1.0 (réf. moteur de prix) ; `forecast_bear_final.ods` (pilote, oracle moteur) ; `Bitcoin_Subsidy.ods` (réf. flux, oracle flux — profils Yoan/Charles) ; Spec Synchronisation v1.3 ; Spec Agrégation v1.3 ; Spec Flux **v1.1** ; Spec Moteur de prix v1.1
 **Convention de langue :** identifiants de test, noms de champs et logs en **anglais** ; prose en **français**.
-**Statut :** 🔶 En rédaction — validation de niko attendue
+**Statut :** ✅ Validé — par niko le 29 décembre 2026
 **Historique :** fait évoluer la v1.0. Ajoute les familles TF6 (projections) et TF7 (krachs cycliques). TF1 injecte le discount du pilote (0,60) et un cas couvre la valeur livrée (0,30). La fenêtre MM en service est 4.
 
 ---
@@ -272,4 +272,4 @@ Conditions nécessaires et suffisantes :
 
 ---
 
-*Plan de tests v1.1. En attente de validation.*
+*Plan de tests v1.1. Validé le 29 décembre 2026.*

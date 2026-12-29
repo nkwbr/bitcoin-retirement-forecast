@@ -7,7 +7,7 @@
 **Documents parents :** Cadrage v3.0 ; Spec Synchronisation v1.3 ; Plan de tests v1.1 ; Spec Flux v1.1, Agrégation v1.3, Moteur de prix v1.1, Projections et krachs v1.0 (modules métier hébergés, détaillés en **Spec technique 8**)
 **Couture :** la **Spec technique 8** (moteur de calcul) définit le pipeline métier et le **schéma du DTO d'export** ; la présente spec en assure le **transport** (endpoint HTTP) et l'**hébergement** (serveur, base, packaging).
 **Convention de langue :** identifiants, noms de champs, routes, codes de statut et logs en **anglais** ; prose en **français**.
-**Statut :** 🔶 En rédaction — validation de niko attendue
+**Statut :** ✅ Validé — par niko le 29 décembre 2026
 **Historique :** fait évoluer la v1.1. `GET /api/forecast` accepte `projection` et `crash`, et renvoie `projections` et `crash_outlook`. Deux codes d'erreur s'ajoutent. Les constantes de modèle sont documentées à leur place réelle, dans `domain/constants.py`. Aligne aussi le document sur le code livré : lecture de la base par `web`, synchronisation lancée par `run.py`, règle de clôture, statuts, erreurs et port.
 **Évolution v1.1 (rappel) :** intègre les 5 décisions de cadrage (profil persisté en SQLite ; `GET`+`POST /api/params` ; **fonctionnement keyless** sans clé CoinGecko en tests et en version finale ; **waitress** comme serveur ; `timeout=(5,10)` obligatoire) et le **mode de lancement** (clone + `python run.py` ouvrant un onglet navigateur, comme l'outil portefeuille existant).
 
@@ -309,4 +309,4 @@ Aucune question structurante en suspens. Points résiduels :
 
 ---
 
-*Spécification technique 7 (infrastructure & transverse) v1.2. En attente de validation.*
+*Spécification technique 7 (infrastructure & transverse) v1.2. Validé le 29 décembre 2026.*

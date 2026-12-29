@@ -6,7 +6,7 @@
 **Date :** 29 décembre 2026
 **Documents parents :** Cadrage v3.0 ; Spécification de l'existant REF v1.0 (référence **moteur de prix**) ; `Bitcoin_Subsidy.ods` (référence **mécanique de flux**, pour la jointure prix→flux) ; Spec Synchronisation v1.3 ; Spec Agrégation v1.3 ; Spec Flux v1.1
 **Convention de langue :** noms de champs techniques, libellés UI et logs en **anglais** ; prose explicative en **français**.
-**Statut :** 🔶 En rédaction — validation de niko attendue
+**Statut :** ✅ Validé — par niko le 29 décembre 2026
 **Historique :** fait évoluer la v1.0. `BEAR_DISCOUNT` passe de 0,60 à 0,30 (DEC-PROJ-02, Cadrage v3.0). La formule ne change pas. Ce moteur devient l'une des projections sélectionnables (Spec 9). La fenêtre MM est alignée sur la valeur en service, 4.
 
 ---
@@ -331,4 +331,4 @@ Aucune. Horizon (2072) et précision numérique (double IEEE-754) sont tranchés
 
 ---
 
-*Spécification fonctionnelle du module Moteur de prix v1.1. En attente de validation.*
+*Spécification fonctionnelle du module Moteur de prix v1.1. Validé le 29 décembre 2026.*
