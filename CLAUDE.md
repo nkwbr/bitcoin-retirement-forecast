@@ -15,6 +15,7 @@
 - Tests: `pip install -r requirements.txt -r requirements-dev.txt`, then `pytest tests/ -v`
 - Network binding: `127.0.0.1` **only**, never `0.0.0.0` (single-user, no auth)
 - Historical seed: `data/seed_monthly_closes.csv` (Coin Metrics Community Data, CC BY-NC 4.0, attribution required in README; 198 months, 2010-07→2026-12). Loaded at startup by `storage.db.seed_from_csv()` and authoritative: at every launch, absent months are inserted and stored rows that differ from the CSV are replaced (even `real`); months outside the CSV are never touched. The CoinGecko sync never overwrites a `real` row. `python scripts/generate_seed.py [output_path]` regenerates and overwrites it and `data/seed_cycle_extremes.csv` (daily peaks and troughs) from the Coin Metrics Community API (`PriceUSD`, keyless; close = last calendar day of the month, UTC); on a missing month, missing last day, invalid price or API failure it exits non-zero without writing.
+- Annual release (early January, once Coin Metrics has published December 31): run `generate_seed.py`, check the diff of both CSVs, update month counts and dates here and in README, `LAST_LOW` and the 2030 lows in `tests/test_crash_cycles.py`, and write new SF9 and test plan versions.
 
 ## Architecture
 - `domain/`: **pure business logic, no I/O or state**: `aggregation` → `projections` (wraps `price_engine`) → `crash_cycles` (optional) → `flow_engine` → `pipeline`. Each is a **package** (`__init__.py`), not a flat file. Test by **composition**: engine on REF, flow on Subsidy.
