@@ -27,6 +27,9 @@ SEED = PROJECT_ROOT / "data" / "seed_monthly_closes.csv"
 EXTREMES = PROJECT_ROOT / "data" / "seed_cycle_extremes.csv"
 
 
+LAST_LOW = 42_835.44273   # 2026-12-05, latest published trough
+
+
 def _close(day: str, price: float) -> DailyClose:
     return DailyClose(datetime.date.fromisoformat(day), price)
 
@@ -137,12 +140,12 @@ def test_no_crash_when_the_trend_is_under_the_floor():
 
 
 @pytest.mark.parametrize("day, price, floor", [
-    ("2029-07-01", 90_000.0, 43_018.0),    # dip before the trough year
-    ("2030-01-20", 140_000.0, 43_018.0),   # trough year, but above the average
+    ("2029-07-01", 90_000.0, LAST_LOW),    # dip before the trough year
+    ("2030-01-20", 140_000.0, LAST_LOW),   # trough year, but above the average
     ("2030-11-20", 60_000.0, 60_000.0),    # an actual trough
 ])
 def test_a_mere_dip_is_not_a_floor(day, price, floor):
-    daily = _seed() + [_close("2026-12-05", 43_018.0), _close("2029-01-01", 150_000.0),
+    daily = _seed() + [_close("2029-01-01", 150_000.0),
                        _close(day, price), _close("2030-12-31", 148_000.0)]
     months = _monthly() + [MonthlyClose(datetime.date(y, m, 1), 100_000.0, "real")
                            for y in (2028, 2029, 2030) for m in range(1, 13)]
@@ -150,22 +153,19 @@ def test_a_mere_dip_is_not_a_floor(day, price, floor):
 
 
 def test_2030_lows_with_5_percent_inflation():
-    months = _monthly() + [
-        MonthlyClose(datetime.date(2026, m, 1), p, "real")
-        for m, p in ((6, 60152.36), (7, 64743.34), (8, 77658.23), (9, 83640.10),
-                     (10, 77275.05), (11, 59962.54))]
+    months = [m for m in _monthly() if m.month.year <= 2026]
     agg = Aggregator().aggregate(months)
-    outlook = crash_outlook(_seed() + [_close("2026-12-05", 43_018.0)], months, 2026, 2072)
+    outlook = crash_outlook(_seed(), months, 2026, 2072)
     lows = {}
     for p in PROJECTIONS:
         result = apply_crashes(project(p.id, agg, 0.05), outlook.projected, outlook.floor)
         price = {y.year: y.nominal_price for y in result.series}
         troughs = [price[c.year] for c in outlook.projected]
-        lowest = [43_018.0] + troughs
+        lowest = [LAST_LOW] + troughs
         assert all(b >= a * (1 - 1e-12) for a, b in zip(lowest, lowest[1:]))
         lows[p.id] = round(troughs[0] / 1000, 1)
-    assert lows == {"power_law": 51.6, "gold_share": 46.2, "vaneck_bear": 43.0,
-                    "real_stagnation": 43.0, "average": 44.4}
+    assert lows == {"power_law": 49.2, "gold_share": 44.8, "vaneck_bear": 42.8,
+                    "real_stagnation": 42.8, "average": 42.8}
 
 
 def test_two_completed_cycles_are_required():
@@ -179,9 +179,6 @@ def client(tmp_path):
     init_schema(db_path)
     seed_from_csv(db_path, SEED)
     seed_cycle_extremes(db_path, EXTREMES)
-    conn = get_connection(db_path)
-    DailyCloseDAO(conn).add_missing({"2026-12-05": 43_018.0})
-    conn.close()
     return create_app(AppConfig(db_path=db_path)).test_client()
 
 
@@ -194,7 +191,7 @@ def test_http_option_on_every_projection(client, projection):
     assert crash["params"]["crash_cycles"] is True
     depth = {c["year"]: c["below_average"] for c in crash["crash_outlook"]["projected"]}
     low = crash["crash_outlook"]["floor"]
-    assert low == 43_018.0
+    assert low == LAST_LOW
     before = {p["year"]: p["nominal_price"] for p in base["series"]}
     after = {p["year"]: p["nominal_price"] for p in crash["series"]}
     for year in before:
@@ -224,11 +221,11 @@ def test_published_extremes_overwrite_synced_days(tmp_path):
     db_path = tmp_path / "forecast.db"
     init_schema(db_path)
     conn = get_connection(db_path)
-    DailyCloseDAO(conn).add_missing({"2025-10-06": 1.0, "2026-12-05": 43_018.0})
+    DailyCloseDAO(conn).add_missing({"2026-12-05": 43_018.0, "2026-12-20": 46_000.0})
     seed_cycle_extremes(db_path, EXTREMES)
     stored = {c.day.isoformat(): c.price for c in DailyCloseDAO(conn).get_daily_closes()}
     conn.close()
-    assert stored["2025-10-06"] == 124824.4537 and stored["2026-12-05"] == 43_018.0
+    assert stored["2026-12-05"] == LAST_LOW and stored["2026-12-20"] == 46_000.0
     assert len(stored) == 11
 
 
@@ -260,5 +257,5 @@ def test_launch_stores_published_and_synced_daily_closes(tmp_path, monkeypatch):
     conn = get_connection(config.db_path)
     history = cycle_drawdowns(DailyCloseDAO(conn).get_daily_closes())
     conn.close()
-    assert [round(h.drawdown, 3) for h in history] == [0.927, 0.845, 0.838, 0.767, 0.655]
+    assert [round(h.drawdown, 3) for h in history] == [0.927, 0.845, 0.838, 0.767, 0.657]
     assert history[-1].trough == "2026-12-05" and not history[-1].complete

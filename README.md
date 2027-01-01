@@ -95,7 +95,7 @@ The app opens automatically at http://127.0.0.1:8000.
 ## First run
 
 On first launch, the app creates a local SQLite database and loads it with
-the historical price seed (2010-07 → 2026-05, from Coin Metrics). It then
+the historical price seed (2010-07 → 2026-12, from Coin Metrics). It then
 syncs the most recent monthly closes from CoinGecko, after which the
 dashboard is ready immediately. The sync badge in the header reflects the
 freshness of the stored price history ("Sync OK" / "Sync KO"); if a sync
@@ -139,7 +139,8 @@ https://www.coingecko.com
 
 ### Coin Metrics
 
-Historical seed data (2010-07 → 2026-05) sourced from Coin Metrics Community
+Historical seed data (monthly closes 2010-07 → 2026-12, and the daily peaks and
+troughs of past cycles) sourced from Coin Metrics Community
 Data, licensed under CC BY-NC 4.0.
 
 https://coinmetrics.io/community-network-data/
@@ -166,4 +167,6 @@ Attribution: Coin Metrics Community Data
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+The code is MIT — see [LICENSE](LICENSE). The files in `data/` come from Coin Metrics
+Community Data (CC BY-NC 4.0). Chart.js is MIT, see
+[chart-LICENSE.md](web/static/chart-LICENSE.md).
