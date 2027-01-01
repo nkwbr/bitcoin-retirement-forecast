@@ -6,7 +6,7 @@
 **Date :** 1er janvier 2027
 **Documents parents :** Cadrage v3.0 ; Spec Projections et krachs v1.4 ; REF v1.0 (réf. moteur de prix) ; `forecast_bear_final.ods` (pilote, oracle moteur) ; `Bitcoin_Subsidy.ods` (réf. flux, oracle flux — profils Yoan/Charles) ; Spec Synchronisation v1.3 ; Spec Agrégation v1.3 ; Spec Flux **v1.1** ; Spec Moteur de prix v1.1
 **Convention de langue :** identifiants de test, noms de champs et logs en **anglais** ; prose en **français**.
-**Statut :** 🔶 En rédaction — validation de niko attendue
+**Statut :** ✅ Validé — par niko le 1er janvier 2027
 **Historique :** fait évoluer la v1.3. Met à jour les valeurs attendues de KRACH-07 et KRACH-09 avec la base de prix publiée jusqu'à décembre 2026.
 
 ---
@@ -277,4 +277,4 @@ Conditions nécessaires et suffisantes :
 
 ---
 
-*Plan de tests v1.4. En attente de validation.*
+*Plan de tests v1.4. Validé le 1er janvier 2027.*

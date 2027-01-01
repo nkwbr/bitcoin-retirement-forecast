@@ -3,7 +3,7 @@
 **Projet :** Bitcoin Retirement Forecast (application Python)
 **Bloc :** 9 — Projections sélectionnables, projection moyenne, krachs cycliques, sélecteur et graphique des krachs du dashboard
 **Version :** v1.4
-**Statut :** 🔶 En rédaction — validation de niko attendue
+**Statut :** ✅ Validé — par niko le 1er janvier 2027
 **Historique :** fait évoluer la v1.3. Met à jour les chiffres avec la base de prix publiée jusqu'à décembre 2026 : le creux du 5 décembre 2026 en fait désormais partie (§4.6, §4.9, §9). Les règles et le calcul ne changent pas.
 **Date :** 1er janvier 2027
 **Documents parents :** Cadrage v3.0 ; Spec Agrégation v1.3 ; Spec Moteur de prix v1.1 ; Spec Flux v1.1
