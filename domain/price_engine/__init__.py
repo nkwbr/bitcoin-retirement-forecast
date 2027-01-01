@@ -52,7 +52,7 @@ class PriceEngine:
     def arr_theo(self, year: int, anchor_year: int, mm_anchor: float) -> float:
         a = self.alpha(year, anchor_year)
         base = a * mm_anchor + (1 - a) * self.arr_pl(year)
-        disc = base * self._c.BEAR_DISCOUNT                # × 0.60
+        disc = base * self._c.BEAR_DISCOUNT                # × 0.30
         s = self.sigmoid(year)
         return max(disc * (1 - s) + self._c.PLATEAU_ARR * s, self._c.PLATEAU_ARR)
 

@@ -26,6 +26,14 @@ class MonthlyClose:
 
 
 @dataclass(frozen=True)
+class DailyClose:
+    """One daily close, used only to measure crash depths (SF9 §4.6)."""
+
+    day: date
+    price: float
+
+
+@dataclass(frozen=True)
 class AnnualHistoryPoint:
     """One historical year (2009 .. anchor) — Aggregation v1.3 additive series."""
 
@@ -117,6 +125,8 @@ class ForecastParams:
     mm_anchor: float             # mm4 -> mm_anchor (C12)
     runway: int | float          # runway           (F12) ; "Infinity" at HTTP serialization
     current_portfolio: float     # portfolio_actuel (F11) = initial_stack x reference_price
+    projection: str = "power_law"   # id of the projection used (domain.projections)
+    crash_cycles: bool = False      # 4-year crash cycles applied (domain.crash_cycles)
 
 
 @dataclass(frozen=True)

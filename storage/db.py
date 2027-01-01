@@ -10,8 +10,9 @@ import csv
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import NamedTuple
 
-# Verbatim DDL — ST7 §3.1. Do not edit without a schema_version bump.
+# Verbatim DDL — ST7 §3.1. No migration mechanism: only add tables (IF NOT EXISTS).
 SCHEMA_DDL = """
 CREATE TABLE IF NOT EXISTS monthly_close (
     month      TEXT PRIMARY KEY,                 -- 'YYYY-MM' (mois civil clos)
@@ -20,7 +21,12 @@ CREATE TABLE IF NOT EXISTS monthly_close (
     updated_at TEXT NOT NULL                     -- horodatage ISO 8601 UTC
 );
 
-CREATE TABLE IF NOT EXISTS app_meta (            -- last_sync_date, schema_version
+CREATE TABLE IF NOT EXISTS daily_close (         -- mesure des krachs uniquement (SF9 §4.6)
+    day   TEXT PRIMARY KEY,                      -- 'YYYY-MM-DD' (jour civil clos, UTC)
+    price REAL NOT NULL                          -- clôture quotidienne USD
+);
+
+CREATE TABLE IF NOT EXISTS app_meta (            -- last_sync_date
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
@@ -49,31 +55,58 @@ def init_schema(db_path: Path | str) -> None:
         conn.close()
 
 
-def seed_from_csv(db_path: Path | str, csv_path: Path | str) -> int:
-    """Load ``csv_path`` (header ``month,price``) into ``monthly_close``.
+class SeedResult(NamedTuple):
+    """Rows changed by ``seed_from_csv``."""
 
-    Uses ``INSERT OR IGNORE`` on the ``month`` primary key so existing rows
-    (notably ``origin='real'`` rows from sync) are never overwritten. All
-    seeded rows get ``origin='real'``. Returns the number of rows actually
-    inserted (net), not the number of rows processed.
+    inserted: int
+    corrected: int
+
+
+def seed_from_csv(db_path: Path | str, csv_path: Path | str) -> SeedResult:
+    """Apply the published seed ``csv_path`` (header ``month,price``).
+
+    The published seed is authoritative: for each of its months, an absent row
+    is inserted and a stored row that differs is replaced, even a ``real`` one.
+    Identical rows are not written (``updated_at`` included) and months outside
+    the CSV are never touched. The "``real`` is frozen" rule of the CoinGecko
+    sync is unaffected — it lives in ``MonthlyCloseDAO.upsert_monthly_close``.
+    All changes are applied in one transaction.
     """
     now = datetime.now(timezone.utc).isoformat()
-    rows = []
     with open(csv_path, newline="") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            rows.append((row["month"], float(row["price"]), "real", now))
+        seed = [(row["month"], float(row["price"])) for row in csv.DictReader(f)]
 
+    inserted = corrected = 0
     conn = get_connection(db_path)
     try:
-        before = conn.execute("SELECT COUNT(*) FROM monthly_close").fetchone()[0]
-        conn.executemany(
-            "INSERT OR IGNORE INTO monthly_close (month, price, origin, updated_at)"
-            " VALUES (?, ?, ?, ?)",
-            rows,
-        )
-        conn.commit()
-        after = conn.execute("SELECT COUNT(*) FROM monthly_close").fetchone()[0]
-        return after - before
+        with conn:
+            for month, price in seed:
+                inserted += conn.execute(
+                    "INSERT OR IGNORE INTO monthly_close (month, price, origin, updated_at)"
+                    " VALUES (?, ?, 'real', ?)",
+                    (month, price, now),
+                ).rowcount
+                corrected += conn.execute(
+                    "UPDATE monthly_close SET price = ?, origin = 'real', updated_at = ?"
+                    " WHERE month = ? AND (price <> ? OR origin <> 'real')",
+                    (price, now, month, price),
+                ).rowcount
+        return SeedResult(inserted, corrected)
+    finally:
+        conn.close()
+
+
+def seed_cycle_extremes(db_path: Path | str, csv_path: Path | str) -> None:
+    """Apply the published peaks and troughs (header ``day,price``); they overwrite stored days."""
+    with open(csv_path, newline="") as f:
+        rows = [(row["day"], float(row["price"])) for row in csv.DictReader(f)]
+    conn = get_connection(db_path)
+    try:
+        with conn:
+            conn.executemany(
+                "INSERT INTO daily_close (day, price) VALUES (?, ?)"
+                " ON CONFLICT(day) DO UPDATE SET price = excluded.price",
+                rows,
+            )
     finally:
         conn.close()

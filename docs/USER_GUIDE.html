@@ -97,12 +97,14 @@ footer a:hover{color:var(--gold)}
     <a href="#overview">1. Overview</a>
     <a href="#getting-started">2. Getting started</a>
     <a href="#header">3. Header</a>
-    <a href="#kpi-cards">4. KPI cards</a>
-    <a href="#params-bar">5. Parameters bar</a>
-    <a href="#charts">6. Charts</a>
-    <a href="#data-table">7. Data table</a>
-    <a href="#params-modal">8. Parameters modal</a>
-    <a href="#data-sources">9. Data sources</a>
+    <a href="#projections">4. Projections</a>
+    <a href="#crash-option">5. Crash option</a>
+    <a href="#kpi-cards">6. KPI cards</a>
+    <a href="#params-bar">7. Parameters bar</a>
+    <a href="#charts">8. Charts</a>
+    <a href="#data-table">9. Data table</a>
+    <a href="#params-modal">10. Parameters modal</a>
+    <a href="#data-sources">11. Data sources</a>
   </nav>
 
   <main class="guide-content">
@@ -110,8 +112,8 @@ footer a:hover{color:var(--gold)}
     <section id="overview">
       <h2>1. Overview</h2>
       <p>Bitcoin Retirement Forecast is a local, single-user dashboard that projects whether
-      a Bitcoin stack can fund a retirement over the long term, under a deliberately
-      conservative ("Bear") price scenario. You enter your stack, spending, and optional
+      a Bitcoin stack can fund a retirement over the long term, under a choice of deliberately
+      conservative ("Bear") price scenarios. You enter your stack, spending, and optional
       recurring purchases, and the app projects the trajectory year by year — including
       the point, if any, where the stack would run out (the <em>runway</em>). It is an
       educational modeling tool, not a price prediction or financial advice.</p>
@@ -123,10 +125,12 @@ footer a:hover{color:var(--gold)}
       <pre><code>python run.py</code></pre>
       <p>On first launch, the app creates a local database and loads it with a historical
       seed of monthly BTC/USD closes (sourced from Coin Metrics — see
-      <a href="#data-sources">Data sources</a> below). On every launch, it then syncs the
-      most recent monthly closes from the CoinGecko public API (no account or API key
-      required) before opening a browser tab with the dashboard. If the sync fails, the
-      app continues to run on the data already stored locally.</p>
+      <a href="#data-sources">Data sources</a> below). On every launch, it applies
+      the seed shipped with the installed version again (adding missing months and
+      correcting stored closes that differ from it), then syncs the most recent monthly
+      closes from the CoinGecko public API (no account or API key required) before
+      opening a browser tab with the dashboard. If the sync fails, the app continues to
+      run on the data already stored locally.</p>
     </section>
 
     <section id="header">
@@ -144,20 +148,45 @@ footer a:hover{color:var(--gold)}
         sync attempt, check the application logs.</li>
         <li><strong>⚙ Parameters button</strong> — opens the parameters modal, where you
         can review and edit your simulation inputs (see
-        <a href="#params-modal">section 8</a>).</li>
+        <a href="#params-modal">section 10</a>).</li>
       </ul>
     </section>
 
+    <section id="projections">
+      <h2>4. Projections</h2>
+      <p>The menu just below the header switches the whole dashboard between five price projections. The choice is remembered by your browser.</p>
+      <ul>
+        <li><strong>Power law (bear)</strong> — the default: 30% of the historical power law's growth, easing to 3% per year by 2055.</li>
+        <li><strong>Gold share (bear)</strong> — Bitcoin's share of gold's market value grows along an S-curve towards a 10% cap (95% of it reached in 2050), with gold itself growing 3% per year. If Bitcoin is already near or above the cap, its share stays constant.</li>
+        <li><strong>VanEck bear</strong> — a constant 2% per year, the growth rate of VanEck's published bear case (January 2026).</li>
+        <li><strong>Real stagnation</strong> — the price only follows the inflation rate set in your parameters, so its purchasing power never changes.</li>
+        <li><strong>Average of all projections</strong> — the geometric mean of the four others, year by year. This kind of mean keeps the highest curve from dominating.</li>
+      </ul>
+      <p>All five start from the same point, the average of the last 12 monthly closes, so every curve moves when a new close comes in. The value of gold is a December 2026 snapshot stored in the code. The 10% cap and gold's 3% growth are assumptions, not forecasts.</p>
+    </section>
+
+    <section id="crash-option">
+      <h2>5. Crash option</h2>
+      <p>The <strong>Crash every 4 years</strong> checkbox, next to the projection menu, works with any projection. Every 4 years (2030, 2034, ...) the price falls, then climbs back to the projection over 3 years. It never rises above the projection.</p>
+      <ul>
+        <li><strong>How deep</strong> — extrapolated from the past cycles, by comparing each past trough with the average of the 12 months before it. With the published data, that is about 52% below the projection in 2030, shrinking to about 36% in 2070.</li>
+        <li><strong>Never below the previous low</strong> — a projected low stays at or above the one before it, as in every cycle so far. If the projection itself is lower, there is no crash.</li>
+        <li><strong>Crash depth chart</strong> — shows the past crashes, the current cycle and the extrapolated ones, only when the option is on. It measures the fall from peak to trough, on daily closes, so its figures are larger than the fall applied to the projection, which is a yearly average and not a peak.</li>
+        <li><strong>Current cycle</strong> — shown in the chart, but only used to extrapolate the depths once it is over. Its lowest close already counts as the previous low.</li>
+      </ul>
+      <p>A year with a crash shows a low price for that whole year, including in the table. It makes selling more painful, but purchases made during a crash are cheaper: if you are still accumulating, the result can improve. With just four completed cycles, all this is an order of magnitude, not a forecast.</p>
+    </section>
+
     <section id="kpi-cards">
-      <h2>4. KPI cards</h2>
+      <h2>6. KPI cards</h2>
       <p>A row of summary cards sits at the top of the dashboard:</p>
       <ul>
         <li><strong>Theoretical ARR</strong> — the theoretical annual rate of return the
         model projects for the upcoming year (the KPI label includes the year, e.g.
-        "Theoretical ARR 2027"), under the Bear scenario's power-law decay.</li>
+        "Theoretical ARR 2027"), under the selected projection.</li>
         <li><strong>MM anchor</strong> — the multi-year moving average of annual returns
         used to anchor the projection's starting point (the bridge between observed
-        history and the projected curve).</li>
+        history and the projected curve). Only the power law uses it, and the average through it.</li>
         <li><strong>Last Monthly Close</strong> — the most recent monthly BTC/USD closing
         price on file, with the corresponding month shown underneath. This is the
         reference price used to value your current holdings.</li>
@@ -165,8 +194,8 @@ footer a:hover{color:var(--gold)}
         entered in the parameters.</li>
         <li><strong>Estimated runway</strong> — the estimated number of years before the
         stack would be exhausted at the projected spending and growth rates (or "∞" if it
-        is never exhausted within the projection horizon). The card's color reflects how
-        comfortable that runway looks.</li>
+        is never exhausted within the projection horizon). The card is red under
+        10 years, amber from 10 to 29, green from 30.</li>
       </ul>
       <blockquote class="note">
         <p><strong>Note:</strong> The "Last Monthly Close" KPI shows the most recent
@@ -178,13 +207,14 @@ footer a:hover{color:var(--gold)}
     </section>
 
     <section id="params-bar">
-      <h2>5. Parameters bar</h2>
+      <h2>7. Parameters bar</h2>
       <p>Just below the KPI cards, a compact bar recaps the simulation inputs that are
       currently active: the current year, monthly spending, inflation rate,
       lifestyle growth rate, the ARR plateau level and the year it is reached, and
       the current portfolio value (stack valued at the last monthly close).
       It gives you an at-a-glance summary of what the dashboard below is based on,
-      without opening the parameters modal.</p>
+      without opening the parameters modal. The two plateau figures only appear with
+      the power law.</p>
       <blockquote class="note">
         <p><strong>Note:</strong> "Projection start" displays <code>anchor_year +
         1</code> — the first year for which a projected price is computed. For example,
@@ -195,8 +225,8 @@ footer a:hover{color:var(--gold)}
     </section>
 
     <section id="charts">
-      <h2>6. Charts</h2>
-      <p>Four charts visualize the projection in detail:</p>
+      <h2>8. Charts</h2>
+      <p>Four charts visualize the projection in detail, plus a fifth when the crash option is on:</p>
       <ul>
         <li><strong>BTC Price — Nominal &amp; Real</strong> — the projected Bitcoin price
         over time, shown both in nominal terms and deflated to a fixed reference year's
@@ -204,9 +234,12 @@ footer a:hover{color:var(--gold)}
         <li><strong>BTC Stack &amp; Portfolio</strong> — how your Bitcoin stack (in BTC)
         and its dollar value (the portfolio) evolve year by year as contributions and
         withdrawals are applied.</li>
+        <li><strong>Crash depth</strong> — the peak-to-trough depth of past 4-year cycles, the
+        current cycle so far, and the extrapolated future ones. Only shown when the crash option is on.</li>
         <li><strong>Theoretical ARR — Bear Decline</strong> — the projected annual
         rate of return declining over time toward its long-term plateau, illustrating the
-        Bear scenario's "maturing asset" assumption.</li>
+        Bear scenario's "maturing asset" assumption. With another projection, the chart
+        shows that projection's yearly growth, without the plateau line.</li>
         <li><strong>Cost of living — Inflation vs Lifestyle</strong> — the projected cost
         of living, comparing a pure-inflation trajectory against one that also compounds
         an optional spending-growth ("lifestyle creep") rate.</li>
@@ -225,7 +258,7 @@ footer a:hover{color:var(--gold)}
         rate. As long as the projected ARR stays above inflation, the real price keeps
         climbing — more slowly than the nominal price, but still climbing, because
         Bitcoin's modeled growth keeps outpacing currency debasement. Once the projected
-        ARR drops below inflation — which happens around 2042 under a 7% inflation
+        ARR drops below inflation — which happens around 2034 under a 7% inflation
         assumption, as ARR continues converging toward its 3% long-term plateau — the
         real price starts declining even while the nominal price keeps rising. This is
         expected Bear behavior: it means Bitcoin's modeled growth no longer compensates
@@ -236,7 +269,7 @@ footer a:hover{color:var(--gold)}
     </section>
 
     <section id="data-table">
-      <h2>7. Data table</h2>
+      <h2>9. Data table</h2>
       <p>Below the charts, a full year-by-year table lists every row of the projection,
       historical and projected alike.</p>
       <ul>
@@ -258,7 +291,7 @@ footer a:hover{color:var(--gold)}
     </section>
 
     <section id="params-modal">
-      <h2>8. Parameters modal</h2>
+      <h2>10. Parameters modal</h2>
       <p>Opened from the ⚙ Parameters button, this form lets you adjust the inputs that
       drive the projection:</p>
       <ul>
@@ -282,15 +315,17 @@ footer a:hover{color:var(--gold)}
     </section>
 
     <section id="data-sources">
-      <h2>9. Data sources</h2>
+      <h2>11. Data sources</h2>
       <ul>
         <li><strong>Recent prices</strong>: synced at every launch from the public
         <strong>CoinGecko</strong> API (keyless — no account or API key needed). All
-        requests stay local to your machine; CoinGecko is the only external service the
-        app talks to.</li>
+        requests stay local to your machine; CoinGecko is the only data service. The
+        page also loads its fonts from Google; offline, it falls back to your system fonts.</li>
         <li><strong>Historical seed</strong>: the long-term monthly close history is
-        seeded from <strong>Coin Metrics Community Data</strong>, distributed under a
-        Creative Commons license. Attribution to Coin Metrics is included in the
+        seeded from <strong>Coin Metrics Community Data</strong>, distributed under
+        CC BY-NC 4.0. The peaks and troughs of past cycles come from the same source;
+        the current cycle is updated from the daily prices in the CoinGecko answer.
+        Attribution to Coin Metrics is included in the
         project's README.</li>
       </ul>
     </section>
@@ -299,7 +334,7 @@ footer a:hover{color:var(--gold)}
 </div>
 
 <footer>
-  <span>Bear Scenario · Power Law 5.7675 · MM4 Dynamic · Sigmoid plateau</span>
+  <span>Bear Scenarios · © 2026 nkwbr</span>
   <a href="/">← Back to Dashboard</a>
 </footer>
 </div>

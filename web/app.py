@@ -21,10 +21,16 @@ from config.app_config import AppConfig
 from config.params import FlowParams
 from domain.aggregation import Aggregator
 from domain.constants import BEAR_CONSTANTS
-from domain.errors import InsufficientHistoryError
+from domain.crash_cycles import crash_outlook
+from domain.errors import (
+    InsufficientCrashHistoryError,
+    InsufficientHistoryError,
+    UnknownProjectionError,
+)
 from domain.models import ForecastExportDTO
 from domain.pipeline import ForecastPipeline
-from storage.dao import AppMetaDAO, ForecastParamsDAO, MonthlyCloseDAO
+from domain.projections import DEFAULT_PROJECTION, PROJECTIONS
+from storage.dao import AppMetaDAO, DailyCloseDAO, ForecastParamsDAO, MonthlyCloseDAO
 from storage.db import get_connection
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -95,7 +101,15 @@ def create_app(config: AppConfig | None = None) -> Flask:
 
     @app.get("/api/forecast")
     def get_forecast():
-        """Run the pipeline and return the serialised ``ForecastExportDTO`` (Spec 8)."""
+        """Run the pipeline and return the serialised ``ForecastExportDTO`` (Spec 8).
+
+        Optional query parameter ``projection``: id of the price projection to use
+        (default ``power_law``). The selectable list is served under ``projections``.
+        ``crash=1`` applies the 4-year crash cycles. ``crash_outlook`` (past and
+        extrapolated depths) is served either way, ``null`` if history is too short.
+        """
+        crash = request.args.get("crash") == "1"
+        projection = request.args.get("projection", DEFAULT_PROJECTION)
         conn = get_connection(db_path)
         try:
             closes = MonthlyCloseDAO(conn).get_monthly_closes()
@@ -105,6 +119,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     "message": "Empty database — run sync first.",
                 }), 503
 
+            daily_closes = DailyCloseDAO(conn).get_daily_closes()
             raw = ForecastParamsDAO(conn).load_raw()
             # reference_price is always overwritten with the last DB monthly close —
             # never a user-editable field (ST8 §3.1: KPI current_portfolio, distinct
@@ -115,8 +130,20 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 raw["reference_price"] = last_close.price
             flow_params = FlowParams.model_construct(**raw)
             try:
-                dto = ForecastPipeline().run(closes, flow_params)
+                dto = ForecastPipeline().run(
+                    closes, flow_params, projection, crash, daily_closes
+                )
                 payload = dto_to_dict(dto)
+                payload["projections"] = [dataclasses.asdict(p) for p in PROJECTIONS]
+                # Served even when the option is off: the outlook does not depend on it.
+                try:
+                    payload["crash_outlook"] = dataclasses.asdict(
+                        crash_outlook(
+                            daily_closes, closes, dto.params.anchor_year, BEAR_CONSTANTS.HORIZON
+                        )
+                    )
+                except InsufficientCrashHistoryError:
+                    payload["crash_outlook"] = None
                 # Last monthly close, exposed for the params-modal label only —
                 # NOT the engine's anchor_price (ST8 §3.1, never merge the two).
                 last_close_row = closes[-1]
@@ -131,6 +158,10 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     last_sync_date[:10] if last_sync_date is not None else None
                 )
                 return jsonify(payload)
+            except UnknownProjectionError as exc:
+                return jsonify({"error": exc.code, "message": str(exc)}), 400
+            except InsufficientCrashHistoryError as exc:
+                return jsonify({"error": exc.code, "message": str(exc)}), 503
             except InsufficientHistoryError as exc:
                 return jsonify({
                     "error": "INSUFFICIENT_HISTORY",
@@ -181,7 +212,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 return jsonify(dao.load_raw())
 
             body = request.get_json(silent=True)
-            if not body:
+            if not isinstance(body, dict) or not body:
                 return jsonify({"error": "INVALID_JSON"}), 400
 
             # reference_price is no longer a user-editable field (ST8 §3.1):

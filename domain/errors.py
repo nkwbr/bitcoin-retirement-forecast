@@ -36,3 +36,26 @@ class InsufficientHistoryError(DomainError):
             f"{required_months} required for MM_WINDOW_YEARS={window_years} "
             f"((W-1)*12 + 24)."
         )
+
+
+class UnknownProjectionError(DomainError):
+    """The requested projection id is not in ``domain.projections.PROJECTIONS``."""
+
+    code = "UNKNOWN_PROJECTION"
+
+    def __init__(self, projection_id: str) -> None:
+        self.projection_id = projection_id
+        super().__init__(f"UNKNOWN_PROJECTION: {projection_id!r}")
+
+
+class InsufficientCrashHistoryError(DomainError):
+    """Fewer than two completed and measurable 4-year cycles: no drawdown trend can be fitted."""
+
+    code = "INSUFFICIENT_CRASH_HISTORY"
+
+    def __init__(self, completed_cycles: int) -> None:
+        self.completed_cycles = completed_cycles
+        super().__init__(
+            f"INSUFFICIENT_CRASH_HISTORY: {completed_cycles} usable completed cycles available, "
+            f"2 required."
+        )

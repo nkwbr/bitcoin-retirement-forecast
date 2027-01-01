@@ -27,6 +27,11 @@ projected trajectory can be read side by side.
 
 - Bear price model: power-law decay with sigmoid convergence to a long-term
   ARR plateau
+- Three alternative projections, selectable in the dashboard: share of gold's
+  value, VanEck's bear case and real stagnation, plus the average of all four
+- Optional crash every 4 years on any projection, with depths extrapolated from past
+  cycles (trough vs the 12-month average before it), projected lows kept above the previous
+  low, and a chart of past and extrapolated peak-to-trough depths
 - MM4 anchor: projection seeded from a 4-year moving average of historical
   annual returns
 - Monthly BTC/USD price sync via the CoinGecko public API (keyless)
@@ -90,13 +95,14 @@ The app opens automatically at http://127.0.0.1:8000.
 ## First run
 
 On first launch, the app creates a local SQLite database and loads it with
-the historical price seed (2010-07 → 2026-05, from Coin Metrics). It then
+the historical price seed (2010-07 → 2026-12, from Coin Metrics). It then
 syncs the most recent monthly closes from CoinGecko, after which the
 dashboard is ready immediately. The sync badge in the header reflects the
 freshness of the stored price history ("Sync OK" / "Sync KO"); if a sync
 attempt fails, the app continues to run on the data already stored locally.
-On subsequent launches, only the CoinGecko sync step runs — the historical
-seed is loaded once and never re-fetched.
+On every launch, the seed shipped with the installed version is applied again
+before the sync: missing months are added, and stored closes that differ from
+it are corrected. Months it does not cover are left untouched.
 
 ---
 
@@ -126,15 +132,16 @@ charge.
 
 ### CoinGecko
 
-Monthly BTC/USD closing prices via CoinGecko Public API (keyless, rolling
+Monthly closes, and daily closes used only to measure crash depths, via CoinGecko Public API (keyless, rolling
 365-day window). No API key required.
 
 https://www.coingecko.com
 
 ### Coin Metrics
 
-Historical seed data (2010-07 → 2026-05) sourced from Coin Metrics Community
-Data, licensed under CC BY 4.0.
+Historical seed data (monthly closes 2010-07 → 2026-12, and the daily peaks and
+troughs of past cycles) sourced from Coin Metrics Community
+Data, licensed under CC BY-NC 4.0.
 
 https://coinmetrics.io/community-network-data/
 
@@ -152,9 +159,14 @@ Attribution: Coin Metrics Community Data
   annual returns.
 - The annual rate of return converges, via a sigmoid, to a 3% plateau by
   2055.
+- The alternative projections start from the same anchor price (12-month average
+  of monthly closes). Their constants, including a dated gold value, live in
+  `domain/constants.py`.
 
 ---
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+The code is MIT — see [LICENSE](LICENSE). The files in `data/` come from Coin Metrics
+Community Data (CC BY-NC 4.0). Chart.js is MIT, see
+[chart-LICENSE.md](web/static/chart-LICENSE.md).

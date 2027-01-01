@@ -1,6 +1,6 @@
 """Pipeline orchestration + DTO assembly (pure) — Spec technique 8 §2.5, §3.6, §3.7, §9.
 
-Chains Aggregator -> PriceEngine -> FlowEngine and assembles the
+Chains Aggregator -> projection (+ optional crash cycles) -> FlowEngine and assembles the
 ``ForecastExportDTO`` (semantic mirror of the pilot's ``_Export`` sheet).
 
 The sole inter-referential join is ``nominal_price`` (PriceEngineResult ->
@@ -11,7 +11,7 @@ Aggregator to both downstream stages — never a join.
 string conversion is an HTTP serialization concern, not the pipeline's.
 
 Pure stage: stdlib (math, collections.abc) + domain.constants + domain.models +
-domain.aggregation + domain.price_engine + domain.flow_engine + config.params
+domain.aggregation + domain.projections + domain.crash_cycles + domain.flow_engine + config.params
 (FlowParams — boundary type, same documented exception as flow_engine, CLAUDE.md).
 """
 
@@ -21,17 +21,19 @@ from collections.abc import Sequence
 from config.params import FlowParams
 from domain.aggregation import Aggregator
 from domain.constants import BEAR_CONSTANTS, BearConstants
+from domain.crash_cycles import apply_crashes, crash_outlook
 from domain.flow_engine import FlowEngine, FlowEngineInput
 from domain.models import (
     AggregationResult,
     FlowResult,
     ForecastExportDTO,
     ForecastParams,
+    DailyClose,
     MonthlyClose,
     PriceEngineResult,
     SeriesPoint,
 )
-from domain.price_engine import PriceEngine
+from domain.projections import DEFAULT_PROJECTION, project
 
 MonthlyCloses = Sequence[MonthlyClose]
 
@@ -42,9 +44,19 @@ class ForecastPipeline:
     def __init__(self, constants: BearConstants = BEAR_CONSTANTS):
         self._c = constants
 
-    def run(self, closes: MonthlyCloses, flow_params: FlowParams) -> ForecastExportDTO:
+    def run(
+        self,
+        closes: MonthlyCloses,
+        flow_params: FlowParams,
+        projection: str = DEFAULT_PROJECTION,
+        crash_cycles: bool = False,
+        daily_closes: Sequence[DailyClose] = (),
+    ) -> ForecastExportDTO:
         agg = Aggregator().aggregate(closes)
-        price = PriceEngine(self._c).project(agg)
+        price = project(projection, agg, flow_params.inflation_rate, bear=self._c)
+        if crash_cycles:
+            outlook = crash_outlook(daily_closes, closes, agg.anchor_year, self._c.HORIZON)
+            price = apply_crashes(price, outlook.projected, outlook.floor)
         flow = FlowEngine(self._c).run(
             FlowEngineInput(
                 anchor_year=agg.anchor_year,
@@ -52,7 +64,7 @@ class ForecastPipeline:
                 params=flow_params,
             )
         )
-        return self._assemble_dto(agg, price, flow, flow_params)
+        return self._assemble_dto(agg, price, flow, flow_params, projection, crash_cycles)
 
     def _assemble_dto(
         self,
@@ -60,6 +72,8 @@ class ForecastPipeline:
         price: PriceEngineResult,
         flow: FlowResult,
         flow_params: FlowParams,
+        projection: str = DEFAULT_PROJECTION,
+        crash_cycles: bool = False,
     ) -> ForecastExportDTO:
         flow_by_year = {f.year: f for f in flow.series}
         inflation = flow_params.inflation_rate
@@ -132,6 +146,8 @@ class ForecastPipeline:
             mm_anchor=agg.mm_anchor,
             runway=flow.runway,
             current_portfolio=flow_params.initial_stack * flow_params.reference_price,
+            projection=projection,
+            crash_cycles=crash_cycles,
         )
 
         return ForecastExportDTO(params=params, series=tuple(series))

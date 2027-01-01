@@ -9,6 +9,7 @@ the production ``forecast.db``.
 from __future__ import annotations
 
 import datetime as datetime_module
+import re
 
 from config.app_config import AppConfig
 from storage.db import init_schema
@@ -26,6 +27,14 @@ def test_index_serves_dashboard(tmp_path):
     resp = client.get("/")
     assert resp.status_code == 200
     assert b"<!DOCTYPE html>" in resp.data
+
+
+def test_dashboard_needs_no_remote_script(tmp_path):
+    client = _client(tmp_path)
+    scripts = re.findall(r'<script src="([^"]+)"', client.get("/").get_data(as_text=True))
+    assert scripts and all(src.startswith("/static/") for src in scripts)
+    for src in scripts:
+        assert b"Chart.js v4.4.1" in client.get(src).data[:200]
 
 
 def test_forecast_returns_json(tmp_path):

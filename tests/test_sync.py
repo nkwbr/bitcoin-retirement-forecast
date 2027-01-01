@@ -11,15 +11,17 @@ from unittest.mock import patch
 import pytest
 import requests
 
-from storage.dao import AppMetaDAO, MonthlyCloseDAO
+from config.app_config import AppConfig
+from storage.dao import AppMetaDAO, DailyCloseDAO, MonthlyCloseDAO
 from storage.db import get_connection, init_schema
-from sync.client import BASE_URL_KEYLESS, BASE_URL_PRO, TIMEOUT, CoinGeckoClient
-from sync.deriver import MonthlyCloseDeriver
+from sync.client import BASE_URL, TIMEOUT, CoinGeckoClient
+from sync.deriver import DAY_MS, MonthlyCloseDeriver
 from sync.errors import SyncApiError, SyncGranularityError, SyncStructError
 from sync.interpolator import Interpolator
 from sync.orchestrator import SyncOrchestrator
 from sync.reconciler import Reconciler
 from sync.validator import ResponseValidator
+from web.app import create_app
 
 # Reference "now" for orchestrator runs: 2026-06-15 -> the 12 most recent
 # CLOSED months are June 2025 .. May 2026 (June 2026 is open, excluded).
@@ -93,6 +95,7 @@ def _orchestrator(client, dao, meta):
         reconciler=Reconciler(dao),
         interpolator=Interpolator(dao),
         meta_dao=meta,
+        daily_dao=DailyCloseDAO(dao._conn),
     )
 
 
@@ -105,19 +108,35 @@ def test_client_keyless_targets_public_api_with_mandatory_timeout():
         CoinGeckoClient(api_key=None).fetch_market_chart(days=365)
 
     args, kwargs = get.call_args
-    assert args[0] == f"{BASE_URL_KEYLESS}/coins/bitcoin/market_chart"
+    assert args[0] == f"{BASE_URL}/coins/bitcoin/market_chart"
     assert kwargs["params"] == {"vs_currency": "usd", "days": 365}
     assert kwargs["headers"] is None
     assert kwargs["timeout"] == TIMEOUT == (5, 10)
 
 
-def test_client_with_key_targets_pro_api_with_demo_header():
+def test_client_with_key_sends_demo_header_to_public_host():
     with patch("sync.client.requests.get", return_value=_FakeResponse({"prices": [[1, 2]]})) as get:
         CoinGeckoClient(api_key="secret").fetch_market_chart()
 
     args, kwargs = get.call_args
-    assert args[0] == f"{BASE_URL_PRO}/coins/bitcoin/market_chart"
+    assert args[0] == f"{BASE_URL}/coins/bitcoin/market_chart"
     assert kwargs["headers"] == {"x-cg-demo-api-key": "secret"}
+
+
+def test_daily_closes_are_stored_once_and_never_overwritten(tmp_path):
+    db_path = tmp_path / "forecast.db"
+    init_schema(db_path)
+    conn = get_connection(db_path)
+    dao = DailyCloseDAO(conn)
+    dao.add_missing({"2026-12-05": 43_018.0})
+    day = 1_796_515_200_000   # 2026-12-06 00:00 UTC: close of December 5
+    daily = MonthlyCloseDeriver().derive_daily([[day, 43_100.0], [day + DAY_MS, 44_000.0],
+                                                [day + DAY_MS + 5, 45_000.0]])
+    assert daily == {"2026-12-05": 43_100.0, "2026-12-06": 44_000.0}
+    dao.add_missing(daily)
+    assert [(c.day.isoformat(), c.price) for c in dao.get_daily_closes()] == [
+        ("2026-12-05", 43_018.0), ("2026-12-06", 44_000.0)]
+    conn.close()
 
 
 def test_client_network_failure_maps_to_sync_api_error_no_retry():
@@ -153,19 +172,42 @@ def test_validator_warns_on_volume_and_staleness():
 
 
 # ---------------------------------------------------------------------------
-# MonthlyCloseDeriver — UTC conversion incl. leap day, last point of closed month
+# MonthlyCloseDeriver — close of M = point dated the 1st of M+1 at 00:00 UTC
 # ---------------------------------------------------------------------------
 
-def test_deriver_keeps_last_point_of_closed_month_utc_including_leap_day():
-    now = datetime(2024, 3, 15, tzinfo=timezone.utc)
+def test_deriver_takes_next_month_first_midnight_point_including_leap_day():
     prices = [
-        [_ts_ms(date(2024, 2, 27)), 100.0],
         [_ts_ms(date(2024, 2, 28)), 101.0],
-        [_ts_ms(date(2024, 2, 29)), 102.0],   # leap day -> last close of Feb 2024
-        [_ts_ms(date(2024, 3, 1)), 200.0],    # current month -> ignored (§4.5)
-        [_ts_ms(date(2024, 3, 10)), 210.0],
+        [_ts_ms(date(2024, 2, 29)), 102.0],   # close of 28 Feb -> not the month close
+        [_ts_ms(date(2024, 3, 1)), 200.0],    # close of 29 Feb -> close of Feb 2024
+        [_ts_ms(date(2024, 3, 10)), 210.0],   # March still open -> not derived
     ]
-    assert MonthlyCloseDeriver().derive(prices, now=now) == {"2024-02": 102.0}
+    assert MonthlyCloseDeriver().derive(prices) == {"2024-02": 200.0}
+
+
+def test_deriver_real_coingecko_points_of_june_2026():
+    prices = [[1782777600000, 60152.35872063589], [1782864000000, 58566.09]]
+    assert MonthlyCloseDeriver().derive(prices) == {"2026-06": 58566.09}
+
+
+def test_deriver_crosses_the_year_boundary():
+    prices = [[_ts_ms(date(2025, 12, 31)), 1.0], [_ts_ms(date(2026, 1, 1)), 2.0]]
+    assert MonthlyCloseDeriver().derive(prices) == {"2025-12": 2.0}
+
+
+def test_deriver_never_falls_back_when_the_midnight_point_is_missing():
+    prices = _daily_series(date(2026, 6, 10), 60)  # 2026-04-12 .. 2026-06-10
+    prices = [p for p in prices if p[0] != _ts_ms(date(2026, 6, 1))]
+    assert set(MonthlyCloseDeriver().derive(prices)) == {"2026-04"}
+
+
+def test_deriver_ignores_the_current_price_point():
+    # Launch on the 1st, 30 s after midnight, 00:00 point not published yet.
+    prices = [
+        [_ts_ms(date(2026, 5, 31)), 100.0],
+        [_ts_ms(date(2026, 6, 1)) + 30_000, 999.0],
+    ]
+    assert MonthlyCloseDeriver().derive(prices) == {}
 
 
 # ---------------------------------------------------------------------------
@@ -249,8 +291,10 @@ def test_orchestrator_nominal_ok_writes_real_closes_for_the_window(conn, dao, me
     assert result.last_sync_date == NOW.isoformat()
     assert meta.get_meta("last_sync_date") == NOW.isoformat()
 
-    expected = MonthlyCloseDeriver().derive(prices, now=NOW)
-    assert set(expected) >= set(WINDOW)
+    # Independent of the deriver: day offset of the 1st of M+1 from the first
+    # point (2025-06-16), for M = 2025-06 .. 2026-05.
+    offsets = (15, 46, 77, 107, 138, 168, 199, 230, 258, 289, 319, 350)
+    expected = {month: 50_000.0 + 10.0 * k for month, k in zip(WINDOW, offsets, strict=True)}
     for month in WINDOW:
         close = dao.get_monthly_close(month)
         assert close is not None
@@ -294,3 +338,57 @@ def test_orchestrator_degraded_granularity_keeps_base(conn, dao, meta):
 
     assert result.sync_status == "DEGRADED_GRANULARITY"
     assert dao.get_monthly_close("2025-06").price == 100.0
+
+
+def test_missing_mid_series_close_is_interpolated_then_replaced_by_the_real_one(dao, meta):
+    full = _daily_series(TODAY, 365)
+    first_of_february = _ts_ms(date(2026, 2, 1))  # close of 2026-01
+    partial = [p for p in full if p[0] != first_of_february]
+
+    first = _orchestrator(_StubClient(payload={"prices": partial}), dao, meta).run(now=NOW)
+    assert first.interpolated_months == ("2026-01",)
+    assert dao.get_monthly_close("2026-01").origin == "interpolated"
+
+    second = _orchestrator(_StubClient(payload={"prices": full}), dao, meta).run(now=NOW)
+    assert second.interpolated_months == ()
+    close = dao.get_monthly_close("2026-01")
+    assert (close.price, close.origin) == (dict(full)[first_of_february], "real")
+
+
+def test_missing_last_close_stays_absent_and_is_written_at_the_next_launch(tmp_path, dao, meta):
+    """End to end: the 1st-of-month point of the LAST closed month is missing."""
+    for year in range(2020, 2027):
+        for month in range(1, 13):
+            if (year, month) <= (2026, 4):
+                dao.upsert_monthly_close(
+                    f"{year}-{month:02d}", 40_000.0 + 100.0 * month, "real", "2026-05-02T00:00:00+00:00"
+                )
+    web = create_app(AppConfig(db_path=tmp_path / "forecast.db")).test_client()
+    now = datetime(2026, 6, 1, 0, 5, tzinfo=timezone.utc)
+    until_may_31 = _daily_series(date(2026, 5, 31), 365)
+    current = [int(now.timestamp() * 1000), 99_999.0]
+
+    first = _orchestrator(
+        _StubClient(payload={"prices": until_may_31 + [current]}), dao, meta
+    ).run(now=now)
+    assert first.sync_status == "OK"
+    assert first.missing_months == ("2026-05",)
+    assert first.interpolated_months == ()
+    assert dao.get_monthly_close("2026-05") is None
+
+    response = web.get("/api/forecast")
+    assert response.status_code == 200
+    assert response.get_json()["params"]["last_close_date"] == "2026-04"
+
+    published = [_ts_ms(date(2026, 6, 1)), 73_598.67]
+    second = _orchestrator(
+        _StubClient(payload={"prices": until_may_31 + [published, current]}), dao, meta
+    ).run(now=now + timedelta(hours=1))
+    assert second.missing_months == ()
+    close = dao.get_monthly_close("2026-05")
+    assert (close.price, close.origin) == (73_598.67, "real")
+
+    response = web.get("/api/forecast")
+    assert response.status_code == 200
+    params = response.get_json()["params"]
+    assert (params["last_close_date"], params["last_close_price"]) == ("2026-05", 73_598.67)
